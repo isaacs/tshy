@@ -5,9 +5,8 @@ type Out = string | Out[]
 const output = (dir = '.tshy-build/esm'): Out[] => {
   return readdirSync(dir, { withFileTypes: true })
     .sort(({ name: a }, { name: b }) => a.localeCompare(b, 'en'))
-    .map(
-      (f): Out =>
-        f.isDirectory() ? [f.name, output(`${dir}/${f.name}`)] : f.name,
+    .map((f): Out =>
+      f.isDirectory() ? [f.name, output(`${dir}/${f.name}`)] : f.name,
     )
 }
 
