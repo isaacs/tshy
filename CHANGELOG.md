@@ -1,4 +1,4 @@
-# 4.2
+# 4.3
 
 - Remove `inlineSources` from the default `tsconfig.json`, and
   recommend `"files": ["dist", "src"]` in `package.json` instead.
