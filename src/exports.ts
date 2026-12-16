@@ -76,12 +76,11 @@ const getExports = (
   pkgType: 'commonjs' | 'module',
 ): Record<string, ConditionalValue> => {
   // by this time it always exports, will get the default if missing
-  /* c8 ignore start */
+  // ubq: not measured: config always has exports
   if (!c.exports) {
     fail('no exports on tshy config (is there code in ./src?)')
     return process.exit(1)
   }
-  /* c8 ignore stop */
   const e: Record<string, ConditionalValue> = {}
   for (const [sub, s] of Object.entries(c.exports)) {
     // external export, not built by us
@@ -91,16 +90,14 @@ const getExports = (
       continue
     }
 
-    /* c8 ignore next - already guarded */
+    // ubq: not measured: already guarded
     if (s === null) continue
 
     const impTarget = getImpTarget(s, polyfills)
     const reqTarget = getReqTarget(s, polyfills)
 
-    // should be impossible
-    /* c8 ignore start */
+    // ubq: not measured: should be impossible
     if (!impTarget && !reqTarget) continue
-    /* c8 ignore stop */
 
     const exp: ConditionalValueObject = (e[sub] = {})
     if (impTarget) {

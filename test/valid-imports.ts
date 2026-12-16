@@ -1,18 +1,25 @@
-import t from 'tap'
+import { assert, beforeEach, mockImport, test } from 'ubqtest'
+import { capture } from './helpers/index.js'
 import type { Package } from '../src/types.js'
 
 let failed: undefined | string = undefined
 
-const { default: validImports } = (await t.mockImport(
-  '../src/valid-imports.js',
-  {
-    '../src/fail.js': {
-      default: (m: string) => (failed = m),
-    },
-  },
+const { default: validImports } = (await mockImport(
+  () => import('../src/valid-imports.js'),
+  [
+    [
+      () => import('../src/fail.js'),
+      {
+        default: (m: string) => (failed = m),
+      },
+    ],
+  ],
 )) as typeof import('../src/valid-imports.js')
 
-const exits = t.capture(process, 'exit').args
+let exits: () => unknown[][]
+beforeEach(() => {
+  exits = capture(process, 'exit')
+})
 
 const cases: [pkg: Omit<Package, 'name' | 'version'>, ok: boolean][] = [
   [{}, true],
@@ -27,19 +34,18 @@ const cases: [pkg: Omit<Package, 'name' | 'version'>, ok: boolean][] = [
 ]
 
 for (const [pkg, ok] of cases) {
-  t.test(JSON.stringify({ pkg }), t => {
+  test(JSON.stringify({ pkg }), () => {
     const actual = validImports(pkg as Package)
     if (!ok) {
-      t.notOk(actual, 'should not be ok')
-      t.matchSnapshot(failed, 'failure message')
-      t.type(failed, 'string', 'got a failure message')
-      t.strictSame(exits(), [[1]], 'exited in error')
+      assert(!actual, 'should not be ok')
+      assert.snapshot(failed, 'failure message')
+      assert.equal(typeof failed, 'string')
+      assert.deepEqual(exits(), [[1]], 'exited in error')
     } else {
-      t.equal(actual, true, 'should be ok')
-      t.equal(failed, undefined, 'no failure message')
-      t.strictSame(exits(), [], 'no error exit')
+      assert.equal(actual, true, 'should be ok')
+      assert.equal(failed, undefined, 'no failure message')
+      assert.deepEqual(exits(), [], 'no error exit')
     }
     failed = undefined
-    t.end()
   })
 }

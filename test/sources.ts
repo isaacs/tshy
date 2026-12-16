@@ -1,16 +1,22 @@
-import t from 'tap'
+import { symlinkSync } from 'node:fs'
+import { assert, test, testdir } from 'ubqtest'
+import { chdir } from './helpers/index.js'
 
-t.chdir(
-  t.testdir({
+test('find source files, not symlinks', async () => {
+  const dir = testdir({
     src: {
       dir: {
         'file.ts': '',
-        link: t.fixture('symlink', './file.ts'),
       },
       'file.ts': '',
     },
-  }),
-)
+  })
+  symlinkSync('./file.ts', dir + '/src/dir/link')
+  chdir(dir)
 
-const { default: sources } = await import('../dist/esm/sources.js')
-t.strictSame(sources, new Set(['./src/dir/file.ts', './src/file.ts']))
+  const { default: sources } = await import('../src/sources.js')
+  assert.deepEqual(
+    sources,
+    new Set(['./src/dir/file.ts', './src/file.ts']),
+  )
+})

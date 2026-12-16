@@ -1,36 +1,53 @@
+import type { Mode, PathLike } from 'fs'
 import { resolve } from 'path'
-import t from 'tap'
+import { assert, mockImport, spy, test } from 'ubqtest'
+import { takeArgs } from './helpers/index.js'
 
-t.test('no bin, no chmod', async t => {
-  const chmodSync = t.captureFn((_: string, __: number) => {})
-  const { default: bins } = (await t.mockImport('../dist/esm/bins.js', {
-    '../dist/esm/package.js': { default: {} },
-    'node:fs': { chmodSync },
-  })) as typeof import('../dist/esm/bins.js')
+test('no bin, no chmod', async () => {
+  const chmodSync = spy((_: PathLike, __: Mode) => {})
+  const { default: bins } = (await mockImport(
+    () => import('../src/bins.js'),
+    [
+      [() => import('../src/package.js'), { default: {} }],
+      [() => import('node:fs'), { chmodSync }],
+    ],
+  )) as typeof import('../src/bins.js')
   bins()
-  t.strictSame(chmodSync.args(), [])
+  assert.deepEqual(takeArgs(chmodSync), [])
 })
 
-t.test('chmod bin string', async t => {
-  const chmodSync = t.captureFn((_: string, __: number) => {})
-  const { default: bins } = (await t.mockImport('../dist/esm/bins.js', {
-    '../dist/esm/package.js': { default: { bin: './bin.js' } },
-    'node:fs': { chmodSync },
-  })) as typeof import('../dist/esm/bins.js')
+test('chmod bin string', async () => {
+  const chmodSync = spy((_: PathLike, __: Mode) => {})
+  const { default: bins } = (await mockImport(
+    () => import('../src/bins.js'),
+    [
+      [
+        () => import('../src/package.js'),
+        { default: { bin: './bin.js' } },
+      ],
+      [() => import('node:fs'), { chmodSync }],
+    ],
+  )) as typeof import('../src/bins.js')
   bins()
-  t.strictSame(chmodSync.args(), [[resolve('./bin.js'), 0o755]])
+  assert.deepEqual(takeArgs(chmodSync), [[resolve('./bin.js'), 0o755]])
 })
 
-t.test('chmod bin object', async t => {
-  const chmodSync = t.captureFn((_: string, __: number) => {})
-  const { default: bins } = await t.mockImport('../dist/esm/bins.js', {
-    '../dist/esm/package.js': {
-      default: { bin: { a: './a.js', b: './b.js' } },
-    },
-    'node:fs': { chmodSync },
-  })
+test('chmod bin object', async () => {
+  const chmodSync = spy((_: PathLike, __: Mode) => {})
+  const { default: bins } = await mockImport(
+    () => import('../src/bins.js'),
+    [
+      [
+        () => import('../src/package.js'),
+        {
+          default: { bin: { a: './a.js', b: './b.js' } },
+        },
+      ],
+      [() => import('node:fs'), { chmodSync }],
+    ],
+  )
   bins()
-  t.strictSame(chmodSync.args(), [
+  assert.deepEqual(takeArgs(chmodSync), [
     [resolve('./a.js'), 0o755],
     [resolve('./b.js'), 0o755],
   ])

@@ -6,9 +6,10 @@ import {
   writeFileSync,
 } from 'fs'
 import { resolve } from 'path'
-import t from 'tap'
+import { assert, mockImport, test, testdir } from 'ubqtest'
+import { chdir } from './helpers/index.js'
 
-const dir = t.testdir({
+const dir = testdir({
   'package.json': JSON.stringify({
     tshy: {
       exclude: ['./src/**/*.test.ts'],
@@ -23,10 +24,10 @@ const dir = t.testdir({
     'index-webpack.ts': '',
   },
 })
-t.chdir(dir)
+chdir(dir)
 
-t.test('with tsconfig.json file', async t => {
-  await import('../dist/esm/tsconfig.js')
+test('with tsconfig.json file', async () => {
+  await import('../src/tsconfig.js')
 
   for (const f of [
     'tsconfig.json',
@@ -34,7 +35,7 @@ t.test('with tsconfig.json file', async t => {
     '.tshy/commonjs.json',
     '.tshy/esm.json',
   ]) {
-    t.matchSnapshot(
+    assert.snapshot(
       JSON.parse(readFileSync(resolve(dir, f), 'utf8')),
       f + ' generate everything',
     )
@@ -55,7 +56,10 @@ t.test('with tsconfig.json file', async t => {
     'not even json, this gets clobbered',
   )
 
-  await t.mockImport('../dist/esm/tsconfig.js')
+  await mockImport(
+    () => import('../src/tsconfig.js'),
+    [[() => import('../src/package.js'), {}]],
+  )
 
   for (const f of [
     'tsconfig.json',
@@ -65,11 +69,11 @@ t.test('with tsconfig.json file', async t => {
     '.tshy/esm-deno.json',
     '.tshy/commonjs-webpack.json',
   ]) {
-    t.matchSnapshot(JSON.parse(readFileSync(resolve(dir, f), 'utf8')), f)
+    assert.snapshot(JSON.parse(readFileSync(resolve(dir, f), 'utf8')), f)
   }
 })
 
-t.test('with custom project tsconfig name', async t => {
+test('with custom project tsconfig name', async () => {
   renameSync(resolve(dir, 'tsconfig.json'), resolve(dir, 'custom.json'))
 
   writeFileSync(
@@ -83,9 +87,12 @@ t.test('with custom project tsconfig name', async t => {
     }),
   )
 
-  await t.mockImport('../dist/esm/tsconfig.js')
+  await mockImport(
+    () => import('../src/tsconfig.js'),
+    [[() => import('../src/package.js'), {}]],
+  )
 
-  t.throws(() => statSync(resolve(dir, 'tsconfig.json')), {
+  assert.throws(() => statSync(resolve(dir, 'tsconfig.json')), {
     code: 'ENOENT',
   })
 
@@ -97,6 +104,6 @@ t.test('with custom project tsconfig name', async t => {
     '.tshy/esm-deno.json',
     '.tshy/commonjs-webpack.json',
   ]) {
-    t.matchSnapshot(JSON.parse(readFileSync(resolve(dir, f), 'utf8')), f)
+    assert.snapshot(JSON.parse(readFileSync(resolve(dir, f), 'utf8')), f)
   }
 })

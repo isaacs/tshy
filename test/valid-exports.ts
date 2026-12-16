@@ -1,15 +1,22 @@
-import t from 'tap'
+import { assert, beforeEach, mockImport, test } from 'ubqtest'
+import { capture } from './helpers/index.js'
 
-const exits = t.capture(process, 'exit', () => false).args
+let exits: () => unknown[][]
+beforeEach(() => {
+  exits = capture(process, 'exit', () => false)
+})
 let failed: string | undefined = undefined
-const { default: validExports } = (await t.mockImport(
-  '../dist/esm/valid-exports.js',
-  {
-    '../dist/esm/fail.js': (m: string) => (failed = m),
-  },
-)) as typeof import('../dist/esm/valid-exports.js')
+const { default: validExports } = (await mockImport(
+  () => import('../src/valid-exports.js'),
+  [
+    [
+      () => import('../src/fail.js'),
+      { default: (m: string) => (failed = m) },
+    ],
+  ],
+)) as typeof import('../src/valid-exports.js')
 
-t.beforeEach(() => (failed = undefined))
+beforeEach(() => (failed = undefined))
 
 const cases: [any, boolean][] = [
   [false, false],
@@ -23,20 +30,18 @@ const cases: [any, boolean][] = [
   [{ './b': { require: './blah.js' } }, true],
 ]
 
-t.plan(cases.length)
-
 for (const [exp, ok] of cases) {
-  t.test(JSON.stringify(exp) + ' ' + ok, async t => {
+  test(JSON.stringify(exp) + ' ' + ok, async () => {
     const v = validExports(exp)
     if (!ok) {
-      t.equal(v, false)
-      t.matchSnapshot(failed, 'message')
-      t.matchSnapshot(JSON.stringify(exits()), 'exits')
+      assert.equal(v, false)
+      assert.snapshot(failed, 'message')
+      assert.snapshot(JSON.stringify(exits()), 'exits')
     } else {
-      t.equal(v, true, failed || 'should be valid')
-      t.equal(failed, undefined)
-      t.strictSame(exits(), [])
-      t.matchSnapshot(exp, 'export result')
+      assert.equal(v, true, failed || 'should be valid')
+      assert.equal(failed, undefined)
+      assert.deepEqual(exits(), [])
+      assert.snapshot(exp, 'export result')
     }
   })
 }

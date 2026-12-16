@@ -1,5 +1,6 @@
 import { readdirSync } from 'fs'
-import t from 'tap'
+import { assert, mockImport, test, testdir } from 'ubqtest'
+import { chdir, freshSources } from './helpers/index.js'
 
 type Out = string | Out[]
 const output = (dir = '.tshy-build/esm'): Out[] => {
@@ -10,9 +11,9 @@ const output = (dir = '.tshy-build/esm'): Out[] => {
     )
 }
 
-t.test('esm live dev build', async t => {
-  t.chdir(
-    t.testdir({
+test('esm live dev build', async () => {
+  chdir(
+    testdir({
       'package.json': JSON.stringify({
         tshy: {
           esmDialects: ['blah', 'no-overrides'],
@@ -30,9 +31,13 @@ t.test('esm live dev build', async t => {
       },
     }),
   )
-  const { buildLiveESM } = await t.mockImport<
-    typeof import('../src/build-live-esm.js')
-  >('../src/build-live-esm.js')
+  const { buildLiveESM } = await mockImport(
+    () => import('../src/build-live-esm.js'),
+    [
+      [() => import('../src/package.js'), {}],
+      [() => import('../src/sources.js'), await freshSources()],
+    ],
+  )
   buildLiveESM()
-  t.matchSnapshot(output())
+  assert.snapshot(output())
 })

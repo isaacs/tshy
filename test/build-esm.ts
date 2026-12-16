@@ -1,8 +1,12 @@
 import type { SpawnSyncReturns } from 'child_process'
 import { readdirSync } from 'fs'
-import t from 'tap'
-
-t.cleanSnapshot = s => s.split(process.execPath).join('{NODE}')
+import { assert, mockImport, spy, test, testdir } from 'ubqtest'
+import {
+  chdir,
+  cleanPaths,
+  freshSources,
+  takeArgs,
+} from './helpers/index.js'
 
 const spawnSuccess: SpawnSyncReturns<Buffer> = {
   status: 0,
@@ -24,7 +28,7 @@ const spawnFail: SpawnSyncReturns<Buffer> = {
 
 import { spawnSync as ogSpawnSync } from 'node:child_process'
 let spawnResult = spawnSuccess
-const spawnSync = t.captureFn((...a: any[]) => {
+const spawnSync = spy((...a: any[]) => {
   //@ts-ignore
   ogSpawnSync(...a)
   return spawnResult
@@ -39,10 +43,10 @@ const output = (dir = '.tshy-build/esm'): Out[] => {
     )
 }
 
-t.test('basic esm build', async t => {
+test('basic esm build', async () => {
   spawnResult = spawnSuccess
-  t.chdir(
-    t.testdir({
+  chdir(
+    testdir({
       'package.json': JSON.stringify({
         tshy: {
           esmDialects: ['blah', 'no-overrides'],
@@ -70,24 +74,35 @@ t.test('basic esm build', async t => {
     }),
   )
   let buildFailed = false
-  const { buildESM } = (await t.mockImport('../dist/esm/build-esm.js', {
-    child_process: { spawnSync },
-    '../dist/esm/build-fail.js': {
-      default: () => {
-        buildFailed = true
-      },
-    },
-  })) as typeof import('../dist/esm/build-esm.js')
+  const { buildESM } = await mockImport(
+    () => import('../src/build-esm.js'),
+    [
+      [() => import('../src/package.js'), {}],
+      [() => import('../src/sources.js'), await freshSources()],
+      [
+        () => import('node:child_process'),
+        { spawnSync: spawnSync as any },
+      ],
+      [
+        () => import('../src/build-fail.js'),
+        {
+          default: (() => {
+            buildFailed = true
+          }) as any,
+        },
+      ],
+    ],
+  )
   buildESM()
-  t.equal(buildFailed, false)
-  t.matchSnapshot(output())
-  t.matchSnapshot(spawnSync.args())
+  assert.equal(buildFailed, false)
+  assert.snapshot(output())
+  assert.snapshot(cleanPaths(takeArgs(spawnSync)))
 })
 
-t.test('build failure', async t => {
+test('build failure', async () => {
   spawnResult = spawnFail
-  t.chdir(
-    t.testdir({
+  chdir(
+    testdir({
       'package.json': JSON.stringify({
         tshy: {
           exports: {
@@ -110,16 +125,27 @@ t.test('build failure', async t => {
     }),
   )
   let buildFailed = false
-  const { buildESM } = (await t.mockImport('../dist/esm/build-esm.js', {
-    child_process: { spawnSync },
-    '../dist/esm/build-fail.js': {
-      default: () => {
-        buildFailed = true
-      },
-    },
-  })) as typeof import('../dist/esm/build-esm.js')
+  const { buildESM } = await mockImport(
+    () => import('../src/build-esm.js'),
+    [
+      [() => import('../src/package.js'), {}],
+      [() => import('../src/sources.js'), await freshSources()],
+      [
+        () => import('node:child_process'),
+        { spawnSync: spawnSync as any },
+      ],
+      [
+        () => import('../src/build-fail.js'),
+        {
+          default: (() => {
+            buildFailed = true
+          }) as any,
+        },
+      ],
+    ],
+  )
   buildESM()
-  t.equal(buildFailed, true)
-  t.matchSnapshot(output())
-  t.matchSnapshot(spawnSync.args())
+  assert.equal(buildFailed, true)
+  assert.snapshot(output())
+  assert.snapshot(cleanPaths(takeArgs(spawnSync)))
 })

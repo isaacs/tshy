@@ -1,9 +1,13 @@
-import t from 'tap'
+import { assert, test } from 'ubqtest'
 import { resolveExport } from '../src/resolve-export.js'
 
-type C = 'import' | 'require' | 'types'
-const cases: [exp: any, m: C | C[], expect: string | null | undefined][] =
-  [
+test('resolve exports by condition', () => {
+  type C = 'import' | 'require' | 'types'
+  const cases: [
+    exp: any,
+    m: C | C[],
+    expect: string | null | undefined,
+  ][] = [
     [null, 'import', null],
     [null, 'require', null],
     [1, 'import', undefined],
@@ -44,8 +48,12 @@ const cases: [exp: any, m: C | C[], expect: string | null | undefined][] =
     ],
   ]
 
-t.plan(cases.length)
-for (const [exp, m, expect] of cases) {
-  const cond = Array.isArray(m) ? m : [m]
-  t.equal(resolveExport(exp, cond), expect, `${m} ${JSON.stringify(exp)}`)
-}
+  for (const [exp, m, expect] of cases) {
+    const cond = Array.isArray(m) ? m : [m]
+    assert.equal(
+      resolveExport(exp, cond),
+      expect,
+      `${m} ${JSON.stringify(exp)}`,
+    )
+  }
+})

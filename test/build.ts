@@ -1,5 +1,16 @@
 import { readFileSync } from 'fs'
-import t from 'tap'
+import {
+  assert,
+  beforeAll,
+  beforeEach,
+  describe,
+  env,
+  mockImport,
+  spy,
+  test,
+} from 'ubqtest'
+import type { MockList } from './helpers/index.js'
+import { chdir, freshSources, takeArgs } from './helpers/index.js'
 import { fileURLToPath } from 'url'
 import type { Package } from '../src/types.js'
 
@@ -9,157 +20,161 @@ let builtCommonJS = false
 let builtESM = false
 let builtLiveCommonJS = false
 let builtLiveESM = false
-t.beforeEach(() => {
+beforeEach(() => {
   builtCommonJS = false
   builtESM = false
   builtLiveCommonJS = false
   builtLiveESM = false
 })
 
-const logCall = t.captureFn((_msg: string, _args: any[]) => {})
-const calls = logCall.args
+const logCall = spy((_msg: string, _args: any[]) => {})
+const calls = () => takeArgs(logCall)
 
-const mocks = {
-  '../dist/esm/unbuilt-imports.js': {
-    link: async (...a: any[]) => logCall('imports.link', a),
-    unlink: async (...a: any[]) => logCall('imports.unlink', a),
-    save: (...a: any[]) => logCall('imports.save', a),
-  },
-  '../dist/esm/self-link.js': {
-    link: (...a: any[]) => logCall('self-link.link', a),
-    unlink: (...a: any[]) => logCall('self-link.unlink', a),
-  },
-  '../dist/esm/package.js': { default: pkg },
-  '../dist/esm/bins.js': { default: () => {} },
-  '../dist/esm/build-commonjs.js': {
-    buildCommonJS: () => (builtCommonJS = true),
-  },
-  '../dist/esm/build-live-commonjs.js': {
-    buildLiveCommonJS: () => (builtLiveCommonJS = true),
-  },
-  '../dist/esm/build-esm.js': { buildESM: () => (builtESM = true) },
-  '../dist/esm/build-live-esm.js': {
-    buildLiveESM: () => (builtLiveESM = true),
-  },
-  rimraf: { rimraf: async () => {} },
-  '../dist/esm/tsconfig.js': {},
-  '../dist/esm/write-package.js': { default: () => {} },
-  'sync-content': { syncContentSync: () => {} },
-  '../dist/esm/console.js': {
-    log: () => {},
-    debug: () => {},
-    print: () => {},
-  },
-}
+const buildMocks = async (
+  pkg: Package,
+  hasImports = false,
+): Promise<MockList> => [
+  [
+    () => import('../src/unbuilt-imports.js'),
+    {
+      link: async (...a: any[]) => logCall('imports.link', a),
+      unlink: async (...a: any[]) => logCall('imports.unlink', a),
+      save: (...a: any[]) => {
+        logCall('imports.save', a)
+        return hasImports
+      },
+    },
+  ],
+  [
+    () => import('../src/self-link.js'),
+    {
+      link: (...a: any[]) => logCall('self-link.link', a),
+      unlink: (...a: any[]) => logCall('self-link.unlink', a),
+    },
+  ],
+  [() => import('../src/package.js'), { default: pkg }],
+  [() => import('../src/sources.js'), await freshSources()],
+  [() => import('../src/bins.js'), { default: () => {} }],
+  [
+    () => import('../src/build-commonjs.js'),
+    { buildCommonJS: () => (builtCommonJS = true) },
+  ],
+  [
+    () => import('../src/build-live-commonjs.js'),
+    { buildLiveCommonJS: () => (builtLiveCommonJS = true) },
+  ],
+  [
+    () => import('../src/build-esm.js'),
+    { buildESM: () => (builtESM = true) },
+  ],
+  [
+    () => import('../src/build-live-esm.js'),
+    { buildLiveESM: () => (builtLiveESM = true) },
+  ],
+  [() => import('rimraf'), { rimraf: async () => {} }],
+  [() => import('../src/tsconfig.js'), {}],
+  [() => import('../src/write-package.js'), { default: () => {} }],
+  [() => import('sync-content'), { syncContentSync: () => {} }],
+  [
+    () => import('../src/console.js'),
+    { log: () => {}, debug: () => {}, print: () => {} },
+  ],
+]
 
-t.test('default settings', async t => {
-  const { default: build } = await t.mockImport(
-    '../dist/esm/build.js',
-    mocks,
+test('default settings', async () => {
+  const { default: build } = await mockImport(
+    () => import('../src/build.js'),
+    await buildMocks(pkg),
   )
   await build()
-  t.equal(builtESM, true)
-  t.equal(builtCommonJS, true)
-  t.equal(builtLiveESM, false)
-  t.equal(builtLiveCommonJS, false)
-  t.matchSnapshot(calls())
+  assert.equal(builtESM, true)
+  assert.equal(builtCommonJS, true)
+  assert.equal(builtLiveESM, false)
+  assert.equal(builtLiveCommonJS, false)
+  assert.snapshot(calls())
 })
 
-t.test('liveDev', async t => {
-  pkg.tshy = { liveDev: true }
-  t.test('no envs', async t => {
-    const { default: build } = await t.mockImport(
-      '../dist/esm/build.js',
-      mocks,
+describe('liveDev', () => {
+  beforeAll(() => {
+    pkg.tshy = { liveDev: true }
+  })
+  test('no envs', async () => {
+    const { default: build } = await mockImport(
+      () => import('../src/build.js'),
+      await buildMocks(pkg),
     )
     await build()
-    t.equal(builtESM, false)
-    t.equal(builtCommonJS, false)
-    t.equal(builtLiveESM, true)
-    t.equal(builtLiveCommonJS, true)
-    t.matchSnapshot(calls())
+    assert.equal(builtESM, false)
+    assert.equal(builtCommonJS, false)
+    assert.equal(builtLiveESM, true)
+    assert.equal(builtLiveCommonJS, true)
+    assert.snapshot(calls())
   })
   for (const s of ['pack', 'publish']) {
-    t.test(s, async t => {
-      t.intercept(process, 'env', {
-        value: {
-          ...process.env,
-          npm_command: s,
-        },
-      })
-      const { default: build } = await t.mockImport(
-        '../dist/esm/build.js',
-        mocks,
+    test(s, async () => {
+      env({ npm_command: s })
+      const { default: build } = await mockImport(
+        () => import('../src/build.js'),
+        await buildMocks(pkg),
       )
       await build()
-      t.equal(builtESM, true)
-      t.equal(builtCommonJS, true)
-      t.equal(builtLiveESM, false)
-      t.equal(builtLiveCommonJS, false)
-      t.matchSnapshot(calls())
+      assert.equal(builtESM, true)
+      assert.equal(builtCommonJS, true)
+      assert.equal(builtLiveESM, false)
+      assert.equal(builtLiveCommonJS, false)
+      assert.snapshot(calls())
     })
   }
 })
 
-t.test('build commonjs only', async t => {
+test('build commonjs only', async () => {
   pkg.tshy = { dialects: ['commonjs'] }
-  const { default: build } = await t.mockImport(
-    '../dist/esm/build.js',
-    mocks,
+  const { default: build } = await mockImport(
+    () => import('../src/build.js'),
+    await buildMocks(pkg),
   )
   await build()
-  t.equal(builtESM, false)
-  t.equal(builtCommonJS, true)
-  t.matchSnapshot(calls())
+  assert.equal(builtESM, false)
+  assert.equal(builtCommonJS, true)
+  assert.snapshot(calls())
 })
 
-t.test('build esm only', async t => {
+test('build esm only', async () => {
   pkg.tshy = { dialects: ['esm'] }
-  const { default: build } = await t.mockImport(
-    '../dist/esm/build.js',
-    mocks,
+  const { default: build } = await mockImport(
+    () => import('../src/build.js'),
+    await buildMocks(pkg),
   )
   await build()
-  t.equal(builtESM, true)
-  t.equal(builtCommonJS, false)
-  t.matchSnapshot(calls())
+  assert.equal(builtESM, true)
+  assert.equal(builtCommonJS, false)
+  assert.snapshot(calls())
 })
 
-t.test('build both', async t => {
+test('build both', async () => {
   pkg.tshy = { dialects: ['esm', 'commonjs'] }
-  const { default: build } = await t.mockImport(
-    '../dist/esm/build.js',
-    mocks,
+  const { default: build } = await mockImport(
+    () => import('../src/build.js'),
+    await buildMocks(pkg),
   )
   await build()
-  t.equal(builtESM, true)
-  t.equal(builtCommonJS, true)
-  t.matchSnapshot(calls())
+  assert.equal(builtESM, true)
+  assert.equal(builtCommonJS, true)
+  assert.snapshot(calls())
 })
 
-t.test('imports linking', async t => {
+describe('imports linking', () => {
   // make sure one of them doesn't already have a scripts block
   for (const i of ['imports', 'imports-with-star', 'basic']) {
-    t.test(i, async t => {
-      t.chdir(fileURLToPath(new URL('./fixtures/' + i, import.meta.url)))
+    test(i, async () => {
+      chdir(fileURLToPath(new URL('./fixtures/' + i, import.meta.url)))
       const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
-      const { default: build } = await t.mockImport(
-        '../dist/esm/build.js',
-        {
-          ...mocks,
-          '../dist/esm/package.js': { default: pkg },
-          '../dist/esm/unbuilt-imports.js': {
-            link: async (...a: any[]) => logCall('imports.link', a),
-            unlink: async (...a: any[]) => logCall('imports.unlink', a),
-            save: (...a: any[]) => {
-              logCall('imports.save', a)
-              return i.startsWith('imports')
-            },
-          },
-        },
+      const { default: build } = await mockImport(
+        () => import('../src/build.js'),
+        await buildMocks(pkg, i.startsWith('imports')),
       )
       await build()
-      t.matchSnapshot(calls())
+      assert.snapshot(calls())
     })
   }
 })

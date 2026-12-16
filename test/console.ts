@@ -1,51 +1,52 @@
-import t from 'tap'
-const logs = t.capture(console, 'log').args
-const errors = t.capture(console, 'error').args
+import { assert, env, mockImport, test } from 'ubqtest'
+import { capture } from './helpers/index.js'
+const logs = capture(console, 'log')
+const errors = capture(console, 'error')
 
-const env = process.env
-t.beforeEach(t => t.intercept(process, 'env', { value: { ...env } }))
-
-t.test('no verbosity setting', async t => {
-  delete process.env.TSHY_VERBOSE
-  const console = (await t.mockImport(
-    '../dist/esm/console.js',
-  )) as typeof import('../dist/esm/console.js')
+test('no verbosity setting', async () => {
+  env({ TSHY_VERBOSE: undefined })
+  const console = (await mockImport(
+    () => import('../src/console.js'),
+    [[() => import('../src/console.js'), {}]],
+  )) as typeof import('../src/console.js')
   console.log('hello')
   console.debug('debug')
   console.error('error')
-  t.strictSame(logs(), [])
-  t.strictSame(errors(), [])
+  assert.deepEqual(logs(), [])
+  assert.deepEqual(errors(), [])
   console.print()
-  t.strictSame(logs(), [])
-  t.strictSame(errors(), [['debug'], ['error']])
+  assert.deepEqual(logs(), [])
+  assert.deepEqual(errors(), [['debug'], ['error']])
 })
 
-t.test('verbose=1', async t => {
-  process.env.TSHY_VERBOSE = '1'
-  const console = (await t.mockImport(
-    '../dist/esm/console.js',
-  )) as typeof import('../dist/esm/console.js')
+test('verbose=1', async () => {
+  env({ TSHY_VERBOSE: '1' })
+  const console = (await mockImport(
+    () => import('../src/console.js'),
+    [[() => import('../src/console.js'), {}]],
+  )) as typeof import('../src/console.js')
   console.log('hello')
   console.debug('debug')
   console.error('error')
-  t.strictSame(logs(), [['hello']])
-  t.strictSame(errors(), [['error']])
+  assert.deepEqual(logs(), [['hello']])
+  assert.deepEqual(errors(), [['error']])
   console.print()
-  t.strictSame(logs(), [])
-  t.strictSame(errors(), [['debug']])
+  assert.deepEqual(logs(), [])
+  assert.deepEqual(errors(), [['debug']])
 })
 
-t.test('verbose=2', async t => {
-  process.env.TSHY_VERBOSE = '2'
-  const console = (await t.mockImport(
-    '../dist/esm/console.js',
-  )) as typeof import('../dist/esm/console.js')
+test('verbose=2', async () => {
+  env({ TSHY_VERBOSE: '2' })
+  const console = (await mockImport(
+    () => import('../src/console.js'),
+    [[() => import('../src/console.js'), {}]],
+  )) as typeof import('../src/console.js')
   console.log('hello')
   console.debug('debug')
   console.error('error')
-  t.strictSame(logs(), [['hello']])
-  t.strictSame(errors(), [['debug'], ['error']])
+  assert.deepEqual(logs(), [['hello']])
+  assert.deepEqual(errors(), [['debug'], ['error']])
   console.print()
-  t.strictSame(logs(), [])
-  t.strictSame(errors(), [])
+  assert.deepEqual(logs(), [])
+  assert.deepEqual(errors(), [])
 })

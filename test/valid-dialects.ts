@@ -1,24 +1,25 @@
-import t from 'tap'
+import { assert, mockImport, test } from 'ubqtest'
+import { capture } from './helpers/index.js'
 
-const exits = t.capture(process, 'exit', () => false).args
-let failed = false
-const { default: validDialects } = (await t.mockImport(
-  '../dist/esm/valid-dialects.js',
-  {
-    '../dist/esm/fail.js': () => (failed = true),
-  },
-)) as typeof import('../dist/esm/valid-dialects.js')
+test('only esm and commonjs are valid', async () => {
+  const exits = capture(process, 'exit', () => false)
+  let failed = false
+  const { default: validDialects } = (await mockImport(
+    () => import('../src/valid-dialects.js'),
+    [[() => import('../src/fail.js'), { default: () => (failed = true) }]],
+  )) as typeof import('../src/valid-dialects.js')
 
-t.equal(validDialects(['esm', 'commonjs']), true)
-t.equal(validDialects(['commonjs']), true)
-t.equal(validDialects(['esm']), true)
+  assert.equal(validDialects(['esm', 'commonjs']), true)
+  assert.equal(validDialects(['commonjs']), true)
+  assert.equal(validDialects(['esm']), true)
 
-t.equal(validDialects(false), false)
-t.strictSame(exits(), [[1]])
-t.equal(failed, true)
-failed = false
+  assert.equal(validDialects(false), false)
+  assert.deepEqual(exits(), [[1]])
+  assert.equal(failed, true)
+  failed = false
 
-t.equal(validDialects(['esm', 'blah']), false)
-t.strictSame(exits(), [[1]])
-t.equal(failed, true)
-failed = false
+  assert.equal(validDialects(['esm', 'blah']), false)
+  assert.deepEqual(exits(), [[1]])
+  assert.equal(failed, true)
+  failed = false
+})

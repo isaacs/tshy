@@ -1,10 +1,12 @@
 import type { SpawnSyncReturns } from 'child_process'
 import { readdirSync } from 'fs'
-import t from 'tap'
-
-const node = process.execPath
-
-t.cleanSnapshot = s => s.split(node).join('{NODE}').replace(/\\/g, '/')
+import { assert, mockImport, spy, test, testdir } from 'ubqtest'
+import {
+  chdir,
+  cleanPaths,
+  freshSources,
+  takeArgs,
+} from './helpers/index.js'
 
 const spawnSuccess: SpawnSyncReturns<Buffer> = {
   status: 0,
@@ -26,7 +28,7 @@ const spawnFail: SpawnSyncReturns<Buffer> = {
 
 import { spawnSync as ogSpawnSync } from 'node:child_process'
 let spawnResult = spawnSuccess
-const spawnSync = t.captureFn((...a: any[]) => {
+const spawnSync = spy((...a: any[]) => {
   //@ts-ignore
   ogSpawnSync(...a)
   return spawnResult
@@ -41,10 +43,10 @@ const output = (dir = '.tshy-build/commonjs'): Out[] => {
     )
 }
 
-t.test('basic commonjs build', async t => {
+test('basic commonjs build', async () => {
   spawnResult = spawnSuccess
-  t.chdir(
-    t.testdir({
+  chdir(
+    testdir({
       'package.json': JSON.stringify({
         tshy: {
           commonjsDialects: ['blah', 'no-overrides'],
@@ -72,27 +74,35 @@ t.test('basic commonjs build', async t => {
     }),
   )
   let buildFailed = false
-  const { buildCommonJS } = (await t.mockImport(
-    '../dist/esm/build-commonjs.js',
-    {
-      child_process: { spawnSync },
-      '../dist/esm/build-fail.js': {
-        default: () => {
-          buildFailed = true
+  const { buildCommonJS } = await mockImport(
+    () => import('../src/build-commonjs.js'),
+    [
+      [() => import('../src/package.js'), {}],
+      [() => import('../src/sources.js'), await freshSources()],
+      [
+        () => import('node:child_process'),
+        { spawnSync: spawnSync as any },
+      ],
+      [
+        () => import('../src/build-fail.js'),
+        {
+          default: (() => {
+            buildFailed = true
+          }) as any,
         },
-      },
-    },
-  )) as typeof import('../dist/esm/build-commonjs.js')
+      ],
+    ],
+  )
   buildCommonJS()
-  t.equal(buildFailed, false)
-  t.matchSnapshot(output(), 'output')
-  t.matchSnapshot(spawnSync.args(), 'spawnSync args')
+  assert.equal(buildFailed, false)
+  assert.snapshot(output(), 'output')
+  assert.snapshot(cleanPaths(takeArgs(spawnSync)), 'spawnSync args')
 })
 
-t.test('build failure', async t => {
+test('build failure', async () => {
   spawnResult = spawnFail
-  t.chdir(
-    t.testdir({
+  chdir(
+    testdir({
       'package.json': JSON.stringify({
         tshy: {
           exports: {
@@ -115,19 +125,27 @@ t.test('build failure', async t => {
     }),
   )
   let buildFailed = false
-  const { buildCommonJS } = (await t.mockImport(
-    '../dist/esm/build-commonjs.js',
-    {
-      child_process: { spawnSync },
-      '../dist/esm/build-fail.js': {
-        default: () => {
-          buildFailed = true
+  const { buildCommonJS } = await mockImport(
+    () => import('../src/build-commonjs.js'),
+    [
+      [() => import('../src/package.js'), {}],
+      [() => import('../src/sources.js'), await freshSources()],
+      [
+        () => import('node:child_process'),
+        { spawnSync: spawnSync as any },
+      ],
+      [
+        () => import('../src/build-fail.js'),
+        {
+          default: (() => {
+            buildFailed = true
+          }) as any,
         },
-      },
-    },
-  )) as typeof import('../dist/esm/build-commonjs.js')
+      ],
+    ],
+  )
   buildCommonJS()
-  t.equal(buildFailed, true)
-  t.matchSnapshot(output(), 'output')
-  t.matchSnapshot(spawnSync.args(), 'spawnSync args')
+  assert.equal(buildFailed, true)
+  assert.snapshot(output(), 'output')
+  assert.snapshot(cleanPaths(takeArgs(spawnSync)), 'spawnSync args')
 })

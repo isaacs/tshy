@@ -1,8 +1,17 @@
 import chalk from 'chalk'
 import type { SpawnOptions } from 'child_process'
-import type { WatchOptions } from 'chokidar'
+import type { ChokidarOptions } from 'chokidar'
 import EventEmitter from 'events'
-import t from 'tap'
+import {
+  any,
+  assert,
+  beforeEach,
+  test,
+  testdir,
+  mockImport,
+} from 'ubqtest'
+import type { MockList } from './helpers/index.js'
+import { chdir, capture, cleanPaths } from './helpers/index.js'
 import {
   bin,
   options,
@@ -11,26 +20,30 @@ import {
   srcNM,
   srcPJ,
   targets,
-} from '../dist/esm/watch.js'
+} from '../src/watch.js'
 import { writeFileSync } from 'fs'
 import { basename, resolve } from 'path'
 
-t.cleanSnapshot = s => s.replace(/\\/g, '/')
+chalk.level = 3
 
-t.matchSnapshot({ options, srcPJ, srcNM, src, rootPJ, targets, bin })
+test('watch options and targets', () => {
+  assert.snapshot(
+    cleanPaths({ options, srcPJ, srcNM, src, rootPJ, targets, bin }),
+  )
 
-if (typeof options.ignored !== 'function') {
-  throw new Error('expect options.ignored to be a function')
-}
-t.equal(options.ignored('./src/package.json'), true)
-t.equal(options.ignored('./src/package.json'), true)
-t.equal(options.ignored('./src/node_modules/xyz'), true)
-t.equal(options.ignored('./src/node_modules'), true)
-t.equal(options.ignored('./package.json'), false)
-t.equal(options.ignored('./src/x.ts'), false)
+  if (typeof options.ignored !== 'function') {
+    throw new Error('expect options.ignored to be a function')
+  }
+  assert.equal(options.ignored('./src/package.json'), true)
+  assert.equal(options.ignored('./src/package.json'), true)
+  assert.equal(options.ignored('./src/node_modules/xyz'), true)
+  assert.equal(options.ignored('./src/node_modules'), true)
+  assert.equal(options.ignored('./package.json'), false)
+  assert.equal(options.ignored('./src/x.ts'), false)
+})
 
-const logs = t.capture(console, 'log').args
-const errs = t.capture(console, 'error').args
+const logs = capture(console, 'log')
+const errs = capture(console, 'error')
 
 const mockChalk = {
   green: chalk.green,
@@ -47,9 +60,9 @@ const spawnExitCode: SpawnResult = { code: 1, signal: null }
 let spawnResult: SpawnResult = spawnOK
 
 const mockSpawn = (cmd: string, args: string[], options: SpawnOptions) => {
-  t.equal(cmd, process.execPath)
-  t.strictSame(args, [bin])
-  t.strictSame(options, { stdio: 'inherit' })
+  assert.equal(cmd, process.execPath)
+  assert.deepEqual(args, [bin])
+  assert.deepEqual(options, { stdio: 'inherit' })
   const child = new EventEmitter()
   setTimeout(() =>
     child.emit('close', spawnResult.code, spawnResult.signal),
@@ -57,44 +70,44 @@ const mockSpawn = (cmd: string, args: string[], options: SpawnOptions) => {
   return child
 }
 
-const mockWatcher = new EventEmitter()
+let mockWatcher: EventEmitter
+beforeEach(() => {
+  mockWatcher = new EventEmitter()
+})
 const mockChokidar = {
-  watch: (watchTargets: string[], watchOptions: WatchOptions) => {
-    t.strictSame(
+  watch: (watchTargets: string[], watchOptions: ChokidarOptions) => {
+    assert.deepEqual(
       new Set(watchTargets.map(w => basename(w))),
       new Set(['src', 'package.json']),
     )
-    t.match(watchOptions, options)
+    assert.match(watchOptions, { ...options, ignored: any.function })
     return mockWatcher
   },
 }
 
-t.test('build whenever changes happen', async t => {
-  t.chdir(
-    t.testdir({
-      'package.json': JSON.stringify({}),
-      src: { 'index.ts': 'export {}' },
-    }),
-  )
+const watchMocks: MockList = [
+  [() => import('chalk'), { default: mockChalk as any }],
+  [() => import('node:child_process'), { spawn: mockSpawn as any }],
+  [() => import('chokidar'), mockChokidar as any],
+  // a new instance, so that each test has its own buffer of messages
+  [() => import('../src/console.js'), {}],
+]
+
+test('build whenever changes happen', async () => {
+  const dir = testdir({
+    'package.json': JSON.stringify({}),
+    src: { 'index.ts': 'export {}' },
+  })
+  chdir(dir)
   const {
     default: watch,
     rootPJ,
     src,
     srcPJ,
-  } = await t.mockImport<typeof import('../dist/esm/watch.js')>(
-    '../dist/esm/watch.js',
-    {
-      chalk: mockChalk,
-      child_process: {
-        spawn: mockSpawn,
-      },
-      chokidar: mockChokidar,
-    },
-  )
+  } = await mockImport(() => import('../src/watch.js'), watchMocks)
   watch()
-  if (!t.equal(rootPJ, resolve(t.testdirName, 'package.json'))) {
-    throw new Error('do not proceed, will break actual package.json file')
-  }
+  // if this fails, do not proceed, will break actual package.json file
+  assert.equal(rootPJ, resolve(dir, 'package.json'))
   // immediately trigger changes to the pj and other stuff
   // this does not trigger a change, because it hasn't changed
   mockWatcher.emit('all', 'change', rootPJ)
@@ -105,8 +118,8 @@ t.test('build whenever changes happen', async t => {
   // this one should trigger a rebuild
   mockWatcher.emit('all', 'change', 'src/index.ts')
   await new Promise<void>(r => setTimeout(r, 100))
-  t.matchSnapshot(logs())
-  t.matchSnapshot(errs())
+  assert.snapshot(logs())
+  assert.snapshot(errs())
   // now edit the rootPJ and trigger again
   writeFileSync(
     rootPJ,
@@ -116,26 +129,24 @@ t.test('build whenever changes happen', async t => {
     }),
   )
   mockWatcher.emit('all', 'change', rootPJ)
+  await new Promise<void>(r => setTimeout(r, 100))
+  assert.snapshot(logs(), 'logs after package.json change')
+  assert.snapshot(errs(), 'errs after package.json change')
 })
 
-t.test('build failure', async t => {
+test('build failure', async () => {
   spawnResult = spawnExitCode
-  const { default: watch } = await t.mockImport<
-    typeof import('../dist/esm/watch.js')
-  >('../dist/esm/watch.js', {
-    chalk: mockChalk,
-    child_process: {
-      spawn: mockSpawn,
-    },
-    chokidar: mockChokidar,
-  })
+  const { default: watch } = await mockImport(
+    () => import('../src/watch.js'),
+    watchMocks,
+  )
   watch()
   await new Promise<void>(r => setTimeout(r, 100))
-  t.matchSnapshot(logs(), 'logs before change')
-  t.matchSnapshot(errs(), 'errs before change')
+  assert.snapshot(logs(), 'logs before change')
+  assert.snapshot(errs(), 'errs before change')
   mockWatcher.emit('all', 'change', 'src/x.ts')
   await new Promise<void>(r => setTimeout(r, 100))
-  t.matchSnapshot(logs(), 'logs after change')
-  t.matchSnapshot(errs(), 'errs after change')
+  assert.snapshot(logs(), 'logs after change')
+  assert.snapshot(errs(), 'errs after change')
   spawnResult = spawnOK
 })

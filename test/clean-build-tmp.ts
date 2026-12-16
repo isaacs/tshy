@@ -1,38 +1,37 @@
 import { statSync } from 'fs'
-import t from 'tap'
+import { assert, test, testdir } from 'ubqtest'
+import { chdir } from './helpers/index.js'
 import cleanBuildTmp from '../src/clean-build-tmp.js'
 import readTypescriptConfig from '../src/read-typescript-config.js'
 
-t.test('no incremental build, just delete it', async t => {
+test('no incremental build, just delete it', async () => {
   readTypescriptConfig().compilerOptions.incremental = false
   readTypescriptConfig().compilerOptions.composite = false
-  t.chdir(
-    t.testdir({
+  chdir(
+    testdir({
       '.tshy-build': {},
     }),
   )
   await cleanBuildTmp()
-  t.throws(() => statSync('.tshy-build'))
-  t.end()
+  assert.throws(() => statSync('.tshy-build'), Error)
 })
 
-t.test('no tsbuildinfo, just delete it', async t => {
+test('no tsbuildinfo, just delete it', async () => {
   readTypescriptConfig().compilerOptions.incremental = true
   readTypescriptConfig().compilerOptions.composite = true
-  t.chdir(
-    t.testdir({
+  chdir(
+    testdir({
       '.tshy-build': {},
     }),
   )
   await cleanBuildTmp()
-  t.throws(() => statSync('.tshy-build'))
-  t.end()
+  assert.throws(() => statSync('.tshy-build'), Error)
 })
 
-t.test('remove files not found in src', async t => {
+test('remove files not found in src', async () => {
   readTypescriptConfig().compilerOptions.composite = true
-  t.chdir(
-    t.testdir({
+  chdir(
+    testdir({
       '.tshy-build': {
         '.tshy': { 'esm.tsbuildinfo': '{}' },
         esm: {
@@ -73,7 +72,6 @@ t.test('remove files not found in src', async t => {
     }),
   )
   await cleanBuildTmp()
-  t.throws(() => statSync('.tshy-build/dist/esm/x.js.map'))
-  t.throws(() => statSync('.tshy-build/dist/esm/x.d.ts'))
-  t.end()
+  assert.throws(() => statSync('.tshy-build/dist/esm/x.js.map'), Error)
+  assert.throws(() => statSync('.tshy-build/dist/esm/x.d.ts'), Error)
 })

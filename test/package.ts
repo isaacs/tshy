@@ -1,43 +1,52 @@
-import t from 'tap'
+import { assert, mockImport, test, testdir } from 'ubqtest'
+import { chdir, capture } from './helpers/index.js'
 
-t.test('load package successfully', async t => {
-  const { default: pkg } = await t.mockImport('../dist/esm/package.js')
-  t.equal(pkg.name, 'tshy')
-  t.equal(pkg.type, 'module')
+test('load package successfully', async () => {
+  const { default: pkg } = await mockImport(
+    () => import('../src/package.js'),
+    [[() => import('../src/package.js'), {}]],
+  )
+  assert.equal(pkg.name, 'tshy')
+  assert.equal(pkg.type, 'module')
 })
 
-t.test('respect package.type', async t => {
-  t.chdir(
-    t.testdir({
+test('respect package.type', async () => {
+  chdir(
+    testdir({
       'package.json': JSON.stringify({ type: 'commonjs' }),
     }),
   )
-  const { default: pkg } = await t.mockImport('../dist/esm/package.js')
-  t.equal(pkg.type, 'commonjs')
+  const { default: pkg } = await mockImport(
+    () => import('../src/package.js'),
+    [[() => import('../src/package.js'), {}]],
+  )
+  assert.equal(pkg.type, 'commonjs')
 })
 
-t.test('unsuccessfully fails build', async t => {
-  const exits = t.capture(process, 'exit').args
-  t.chdir(t.testdir())
+test('unsuccessfully fails build', async () => {
+  const exits = capture(process, 'exit')
+  chdir(testdir())
   let failed = false
-  await t.mockImport('../dist/esm/package.js', {
-    '../dist/esm/fail.js': () => (failed = true),
-  })
-  t.strictSame(exits(), [[1]])
-  t.equal(failed, true)
+  await mockImport(
+    () => import('../src/package.js'),
+    [[() => import('../src/fail.js'), { default: () => (failed = true) }]],
+  )
+  assert.deepEqual(exits(), [[1]])
+  assert.equal(failed, true)
 })
 
-t.test('fail if the package.json is not an object', async t => {
-  const exits = t.capture(process, 'exit').args
-  t.chdir(
-    t.testdir({
+test('fail if the package.json is not an object', async () => {
+  const exits = capture(process, 'exit')
+  chdir(
+    testdir({
       'package.json': '[null, 1, "asdf"]',
     }),
   )
   let failed = false
-  await t.mockImport('../dist/esm/package.js', {
-    '../dist/esm/fail.js': () => (failed = true),
-  })
-  t.strictSame(exits(), [[1]])
-  t.equal(failed, true)
+  await mockImport(
+    () => import('../src/package.js'),
+    [[() => import('../src/fail.js'), { default: () => (failed = true) }]],
+  )
+  assert.deepEqual(exits(), [[1]])
+  assert.equal(failed, true)
 })

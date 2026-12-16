@@ -1,12 +1,13 @@
 import { readFileSync } from 'fs'
-import t from 'tap'
+import { assert, describe, mockImport, stub, test, testdir } from 'ubqtest'
+import { capture, chdir, freshSources } from './helpers/index.js'
 import type {
   Package,
   TshyConfig,
   TshyConfigMaybeGlobExports,
 } from '../src/types.js'
 
-t.test('basic parsing cases', t => {
+describe('basic parsing cases', () => {
   const cases: [
     config: undefined | TshyConfigMaybeGlobExports,
     sources: string[],
@@ -122,13 +123,11 @@ t.test('basic parsing cases', t => {
     [{ project: 'thisFileDoesNotExist.json' }, [], false, {}],
   ]
 
-  t.plan(cases.length)
-
   for (const [config, sources, ok, expect] of cases) {
-    t.test(JSON.stringify({ config, sources, ok }), async t => {
-      const exits = t.capture(process, 'exit', () => {
+    test(JSON.stringify({ config, sources, ok }), async () => {
+      const exits = capture(process, 'exit', () => {
         throw 'exit'
-      }).args
+      })
 
       const pkg: Package = {
         name: 'x',
@@ -136,30 +135,37 @@ t.test('basic parsing cases', t => {
         tshy: config,
       }
       let failMsg: undefined | string = undefined
-      const result = (await t
-        .mockImport('../dist/esm/config.js', {
-          '../dist/esm/package.js': { default: pkg },
-          '../dist/esm/fail.js': {
-            default: (m: string) => (failMsg = m),
-          },
-          '../dist/esm/sources.js': { default: sources },
-        })
-        .catch(er => {
-          if (ok) t.equal(er, undefined, 'did not expect exit')
-        })) as typeof import('../dist/esm/config.js')
+      const result = (await mockImport(
+        () => import('../src/config.js'),
+        [
+          [() => import('../src/package.js'), { default: pkg as any }],
+          [
+            () => import('../src/fail.js'),
+            {
+              default: (m: string) => (failMsg = m),
+            },
+          ],
+          [
+            () => import('../src/sources.js'),
+            { default: new Set(sources) },
+          ],
+        ],
+      ).catch(er => {
+        if (ok) assert.equal(er, undefined, 'did not expect exit')
+      })) as typeof import('../src/config.js')
       if (!ok) {
-        t.matchSnapshot(failMsg)
-        t.strictSame(exits(), [[1]])
+        assert.snapshot(failMsg)
+        assert.deepEqual(exits(), [[1]])
       } else {
-        t.strictSame(result.default, expect)
-        t.equal(failMsg, undefined)
-        t.strictSame(exits(), [])
+        assert.deepEqual(result.default, expect)
+        assert.equal(failMsg, undefined)
+        assert.deepEqual(exits(), [])
       }
     })
   }
 })
 
-t.test('do not clobber glob exports', async t => {
+test('do not clobber glob exports', async () => {
   const pkg: Package = {
     name: 'x',
     version: '1.2.3',
@@ -170,15 +176,22 @@ t.test('do not clobber glob exports', async t => {
     },
   }
 
-  const dir = t.testdir({
+  const dir = testdir({
     'package.json': JSON.stringify(pkg),
     src: {
       'foo.ts': 'console.log("hello from foo")',
       'bar.ts': 'console.log("hello from bar")',
     },
   })
-  t.chdir(dir)
-  await t.mockImport('../src/index.js')
+  chdir(dir)
+  stub(process, 'argv', [process.execPath, 'index.js'])
+  await mockImport(
+    () => import('../src/index.js'),
+    [
+      [() => import('../src/package.js'), {}],
+      [() => import('../src/sources.js'), await freshSources()],
+    ],
+  )
   const result = JSON.parse(readFileSync('./package.json', 'utf8'))
-  t.strictSame(result.tshy, pkg.tshy)
+  assert.deepEqual(result.tshy, pkg.tshy)
 })

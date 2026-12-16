@@ -190,8 +190,8 @@
   "globals": {},
   "ignorePatterns": [
     "**/fixtures/**",
-    "**/.tap/**",
     "**/docs/**",
-    "**/tap-snapshots/**"
+    "**/ubq-snapshots/**",
+    ".ubq"
   ]
 }

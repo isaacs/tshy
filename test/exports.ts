@@ -1,49 +1,35 @@
 import type { ConditionalValue, ExportsSubpaths } from 'resolve-import'
-import type { Test } from 'tap'
-import t from 'tap'
+import {
+  assert,
+  beforeAll,
+  beforeEach,
+  describe,
+  env,
+  mockImport,
+  test,
+  testdir,
+} from 'ubqtest'
+import { chdir, capture } from './helpers/index.js'
 import { PolyfillSet } from '../src/polyfills.js'
 import type { Package, TshyConfig } from '../src/types.js'
 
-// order is relevant in the exports objects we're snapshotting here
-t.compareOptions = { sort: false }
+// order is relevant in the exports objects we're snapshotting here, and
+// assert.snapshot sorts the keys of an object.
+const ordered = (v: unknown) => JSON.stringify(v, null, 2)
 
-const { getImpTarget, getReqTarget } = await t.mockImport<
-  typeof import('../src/exports.js')
->('../src/exports.js', {
-  '../src/dialects.js': { default: ['esm', 'commonjs'] },
-})
-
-const cjs = await t.mockImport<typeof import('../src/exports.js')>(
-  '../src/exports.js',
-  {
-    '../src/dialects.js': { default: ['commonjs'] },
-  },
-)
-const esm = await t.mockImport<typeof import('../src/exports.js')>(
-  '../src/exports.js',
-  {
-    '../src/dialects.js': { default: ['esm'] },
-  },
+const { getImpTarget, getReqTarget } = await mockImport(
+  () => import('../src/exports.js'),
+  [[() => import('../src/dialects.js'), { default: ['esm', 'commonjs'] }]],
 )
 
-t.equal(getImpTarget(undefined), undefined)
-t.equal(getImpTarget('foo.cts'), undefined)
-t.equal(getImpTarget({ require: './foo.cts' }), undefined)
-t.equal(getImpTarget('./src/foo.cts'), undefined)
-t.equal(getImpTarget({ import: './foo.mts' }), './foo.mts')
-t.equal(getImpTarget('./src/foo.mts'), './dist/esm/foo.mjs')
-t.equal(cjs.getImpTarget(undefined), undefined)
-t.equal(cjs.getImpTarget('foo.cts'), undefined)
-t.equal(cjs.getImpTarget({ require: './foo.cts' }), undefined)
-t.equal(cjs.getImpTarget('./src/foo.cts'), undefined)
-t.equal(cjs.getImpTarget({ import: './foo.mts' }), './foo.mts')
-t.equal(cjs.getImpTarget('./src/foo.mts'), undefined)
-t.equal(esm.getImpTarget(undefined), undefined)
-t.equal(esm.getImpTarget('foo.cts'), undefined)
-t.equal(esm.getImpTarget({ require: './foo.cts' }), undefined)
-t.equal(esm.getImpTarget('./src/foo.cts'), undefined)
-t.equal(esm.getImpTarget({ import: './foo.mts' }), './foo.mts')
-t.equal(esm.getImpTarget('./src/foo.mts'), './dist/esm/foo.mjs')
+const cjs = await mockImport(
+  () => import('../src/exports.js'),
+  [[() => import('../src/dialects.js'), { default: ['commonjs'] }]],
+)
+const esm = await mockImport(
+  () => import('../src/exports.js'),
+  [[() => import('../src/dialects.js'), { default: ['esm'] }]],
+)
 
 const p = new Map([
   [
@@ -53,34 +39,61 @@ const p = new Map([
     }),
   ],
 ])
-t.equal(getReqTarget(undefined, p), undefined)
-t.equal(getReqTarget('foo.cts', p), 'foo.cts')
-t.equal(getReqTarget('foo.mts', p), undefined)
-t.equal(getReqTarget({ require: './foo.cts' }, p), './foo.cts')
-t.equal(getReqTarget('./src/foo.cts', p), './dist/commonjs/foo.cjs')
-t.equal(getReqTarget({ import: './foo.mts' }, p), undefined)
-t.equal(getReqTarget('./src/foo.mts', p), undefined)
-t.equal(cjs.getReqTarget(undefined, p), undefined)
-t.equal(cjs.getReqTarget('foo.cts', p), 'foo.cts')
-t.equal(cjs.getReqTarget('foo.mts', p), undefined)
-t.equal(cjs.getReqTarget({ require: './foo.cts' }, p), './foo.cts')
-t.equal(cjs.getReqTarget('./src/foo.cts', p), './dist/commonjs/foo.cjs')
-t.equal(cjs.getReqTarget({ import: './foo.mts' }, p), undefined)
-t.equal(cjs.getReqTarget('./src/foo.mts', p), undefined)
-t.equal(esm.getReqTarget(undefined, p), undefined)
-t.equal(esm.getReqTarget('foo.cts', p), 'foo.cts')
-t.equal(esm.getReqTarget('foo.mts', p), undefined)
-t.equal(esm.getReqTarget({ require: './foo.cts' }, p), './foo.cts')
-t.equal(esm.getReqTarget({ require: './foo.mts' }, p), './foo.mts')
-t.equal(esm.getReqTarget('./src/foo.cts', p), undefined)
-t.equal(esm.getReqTarget({ import: './foo.mts' }, p), undefined)
-t.equal(esm.getReqTarget('./src/foo.mts', p), undefined)
-t.equal(
-  cjs.getReqTarget('./src/fill-cjs.cts', p),
-  './dist/commonjs/fill.js',
-)
 
-t.test('setting top level main', async t => {
+test('getImpTarget', () => {
+  assert.equal(getImpTarget(undefined), undefined)
+  assert.equal(getImpTarget('foo.cts'), undefined)
+  assert.equal(getImpTarget({ require: './foo.cts' }), undefined)
+  assert.equal(getImpTarget('./src/foo.cts'), undefined)
+  assert.equal(getImpTarget({ import: './foo.mts' }), './foo.mts')
+  assert.equal(getImpTarget('./src/foo.mts'), './dist/esm/foo.mjs')
+  assert.equal(cjs.getImpTarget(undefined), undefined)
+  assert.equal(cjs.getImpTarget('foo.cts'), undefined)
+  assert.equal(cjs.getImpTarget({ require: './foo.cts' }), undefined)
+  assert.equal(cjs.getImpTarget('./src/foo.cts'), undefined)
+  assert.equal(cjs.getImpTarget({ import: './foo.mts' }), './foo.mts')
+  assert.equal(cjs.getImpTarget('./src/foo.mts'), undefined)
+  assert.equal(esm.getImpTarget(undefined), undefined)
+  assert.equal(esm.getImpTarget('foo.cts'), undefined)
+  assert.equal(esm.getImpTarget({ require: './foo.cts' }), undefined)
+  assert.equal(esm.getImpTarget('./src/foo.cts'), undefined)
+  assert.equal(esm.getImpTarget({ import: './foo.mts' }), './foo.mts')
+  assert.equal(esm.getImpTarget('./src/foo.mts'), './dist/esm/foo.mjs')
+})
+
+test('getReqTarget', () => {
+  assert.equal(getReqTarget(undefined, p), undefined)
+  assert.equal(getReqTarget('foo.cts', p), 'foo.cts')
+  assert.equal(getReqTarget('foo.mts', p), undefined)
+  assert.equal(getReqTarget({ require: './foo.cts' }, p), './foo.cts')
+  assert.equal(getReqTarget('./src/foo.cts', p), './dist/commonjs/foo.cjs')
+  assert.equal(getReqTarget({ import: './foo.mts' }, p), undefined)
+  assert.equal(getReqTarget('./src/foo.mts', p), undefined)
+  assert.equal(cjs.getReqTarget(undefined, p), undefined)
+  assert.equal(cjs.getReqTarget('foo.cts', p), 'foo.cts')
+  assert.equal(cjs.getReqTarget('foo.mts', p), undefined)
+  assert.equal(cjs.getReqTarget({ require: './foo.cts' }, p), './foo.cts')
+  assert.equal(
+    cjs.getReqTarget('./src/foo.cts', p),
+    './dist/commonjs/foo.cjs',
+  )
+  assert.equal(cjs.getReqTarget({ import: './foo.mts' }, p), undefined)
+  assert.equal(cjs.getReqTarget('./src/foo.mts', p), undefined)
+  assert.equal(esm.getReqTarget(undefined, p), undefined)
+  assert.equal(esm.getReqTarget('foo.cts', p), 'foo.cts')
+  assert.equal(esm.getReqTarget('foo.mts', p), undefined)
+  assert.equal(esm.getReqTarget({ require: './foo.cts' }, p), './foo.cts')
+  assert.equal(esm.getReqTarget({ require: './foo.mts' }, p), './foo.mts')
+  assert.equal(esm.getReqTarget('./src/foo.cts', p), undefined)
+  assert.equal(esm.getReqTarget({ import: './foo.mts' }, p), undefined)
+  assert.equal(esm.getReqTarget('./src/foo.mts', p), undefined)
+  assert.equal(
+    cjs.getReqTarget('./src/fill-cjs.cts', p),
+    './dist/commonjs/fill.js',
+  )
+})
+
+describe('setting top level main', () => {
   // name, pkg, expect, ok
   const cases: [
     string,
@@ -294,93 +307,107 @@ t.test('setting top level main', async t => {
     ],
   ]
 
-  t.plan(cases.length)
-
-  const exits = t.capture(process, 'exit', () => false).args
+  let exits: () => unknown[][]
+  beforeEach(() => {
+    exits = capture(process, 'exit', () => false)
+  })
   const fails: any[][] = []
-  const { setMain } = await t.mockImport<
-    typeof import('../src/exports.js')
-  >('../src/exports.js', {
-    '../src/fail.js': {
-      default: (...a: any[]) => fails.push(a),
-    },
+  let setMain: typeof import('../src/exports.js').setMain
+  beforeAll(async () => {
+    ;({ setMain } = await mockImport(
+      () => import('../src/exports.js'),
+      [
+        [
+          () => import('../src/fail.js'),
+          {
+            default: (...a: any[]) => fails.push(a),
+          },
+        ],
+      ],
+    ))
   })
   for (const [name, pkg, expect, ok] of cases) {
-    t.test(name, t => {
+    test(name, () => {
       const { tshy = {}, type } = pkg
       const { main } = tshy
       setMain(pkg.tshy, pkg as Package & { exports: ExportsSubpaths })
       if (ok) {
-        t.equal(pkg.main, expect.main)
-        t.equal(pkg.types, expect.types)
-        t.equal(pkg.type, type === 'commonjs' ? 'commonjs' : 'module')
-        if (main === false) t.equal(pkg.tshy?.main, main)
+        assert.equal(pkg.main, expect.main)
+        assert.equal(pkg.types, expect.types)
+        assert.equal(pkg.type, type === 'commonjs' ? 'commonjs' : 'module')
+        if (main === false) assert.equal(pkg.tshy?.main, main)
       } else {
-        t.strictSame(exits(), [[1]])
-        t.matchSnapshot(fails)
+        assert.deepEqual(exits(), [[1]])
+        assert.snapshot(fails)
         fails.length = 0
       }
-      t.end()
     })
   }
 })
 
-t.test('extra dialects', async t => {
-  const dialectOptions = [undefined, ['commonjs'], ['esm']]
+describe('extra dialects', () => {
+  const dialectOptions: TshyConfig['dialects'][] = [
+    undefined,
+    ['commonjs'],
+    ['esm'],
+  ]
   for (const dialects of dialectOptions) {
-    t.test(String(dialects), async t => {
+    describe(String(dialects), () => {
       const esmDialects = ['deno', 'no-overrides']
       const commonjsDialects = ['blah']
       for (const extras of [true, false]) {
-        for (const pkgType of ['commonjs', 'module']) {
-          t.test(`extras=${extras} type=${pkgType}`, async t => {
-            const { default: extraDialects } = (await t.mockImport(
-              '../dist/esm/exports.js',
-              {
-                '../dist/esm/package.js': {
-                  default: {
-                    type: pkgType,
-                    tshy: {
-                      ...(extras && {
-                        esmDialects,
-                        commonjsDialects,
-                      }),
-                      sourceDialects: ['my-source'],
-                      dialects,
-                      exports: {
-                        '.': './src/index.ts',
-                        './foo': './src/foo.ts',
+        for (const pkgType of ['commonjs', 'module'] as const) {
+          test(`extras=${extras} type=${pkgType}`, async () => {
+            const { default: extraDialects } = (await mockImport(
+              () => import('../src/exports.js'),
+              [
+                [
+                  () => import('../src/package.js'),
+                  {
+                    default: {
+                      type: pkgType,
+                      tshy: {
+                        ...(extras && {
+                          esmDialects,
+                          commonjsDialects,
+                        }),
+                        sourceDialects: ['my-source'],
+                        dialects,
+                        exports: {
+                          '.': './src/index.ts',
+                          './foo': './src/foo.ts',
+                        },
                       },
-                    },
+                    } as any,
                   },
-                },
-
-                '../dist/esm/sources.js': {
-                  default: new Set([
-                    './src/index.ts',
-                    './src/index-blah.ts',
-                    './src/index-cjs.cts',
-                    './src/index-deno.mts',
-                    './src/foo.ts',
-                    './src/foo-blah.cts',
-                    './src/foo-esm.mts',
-                  ]),
-                },
-              },
-            )) as typeof import('../dist/esm/exports.js')
-            t.matchSnapshot(extraDialects)
+                ],
+                [
+                  () => import('../src/sources.js'),
+                  {
+                    default: new Set([
+                      './src/index.ts',
+                      './src/index-blah.ts',
+                      './src/index-cjs.cts',
+                      './src/index-deno.mts',
+                      './src/foo.ts',
+                      './src/foo-blah.cts',
+                      './src/foo-esm.mts',
+                    ]),
+                  },
+                ],
+              ],
+            )) as typeof import('../src/exports.js')
+            assert.snapshot(ordered(extraDialects))
           })
         }
       }
     })
   }
-
-  t.end()
 })
 
-t.test('liveDev', async t => {
+describe('liveDev', () => {
   for (const pkgType of ['commonjs', 'module'] as const) {
-    t.test(pkgType, async t => {
+    describe(pkgType, () => {
       const pkg: Package = {
         name: 'x',
         version: '1.2.3',
@@ -399,9 +426,9 @@ t.test('liveDev', async t => {
           },
         },
       }
-      const getLiveDev = async (t: Test) => {
-        t.chdir(
-          t.testdir({
+      const getLiveDev = async () => {
+        chdir(
+          testdir({
             'package.json': JSON.stringify(pkg),
             src: {
               'index.ts': '',
@@ -413,90 +440,119 @@ t.test('liveDev', async t => {
             },
           }),
         )
-        return await t.mockImport<typeof import('../src/exports.js')>(
-          '../src/exports.js',
-          {
-            '../src/config.js': { default: pkg.tshy },
-            '../src/package.js': { default: pkg },
-            '../src/dialects.js': { default: ['commonjs', 'esm'] },
-            '../src/sources.js': {
-              default: new Set([
-                './src/index.ts',
-                './src/foo.mts',
-                './src/foo.cts',
-                './src/fill.ts',
-                './src/fill-cjs.cts',
-              ]),
-            },
-          },
+        return await mockImport(
+          () => import('../src/exports.js'),
+          [
+            [
+              () => import('../src/config.js'),
+              { default: pkg.tshy as any },
+            ],
+            [() => import('../src/package.js'), { default: pkg as any }],
+            [
+              () => import('../src/dialects.js'),
+              { default: ['commonjs', 'esm'] },
+            ],
+            [
+              () => import('../src/sources.js'),
+              {
+                default: new Set([
+                  './src/index.ts',
+                  './src/foo.mts',
+                  './src/foo.cts',
+                  './src/fill.ts',
+                  './src/fill-cjs.cts',
+                ]),
+              },
+            ],
+          ],
         )
       }
 
-      t.test('no envs', async t => {
-        const ld = await getLiveDev(t)
-        t.equal(ld.getImpTarget('foo.cts'), undefined)
-        t.equal(ld.getImpTarget({ require: './foo.cts' }), undefined)
-        t.equal(ld.getImpTarget('./src/foo.cts'), undefined)
-        t.equal(ld.getImpTarget({ import: './foo.mts' }), './foo.mts')
-        t.equal(ld.getImpTarget('./src/foo.mts'), './dist/esm/foo.mts')
-        t.equal(ld.getImpTarget('./src/index.ts'), './dist/esm/index.ts')
-        t.equal(ld.getReqTarget(undefined, p), undefined)
-        t.equal(ld.getReqTarget('foo.cts', p), 'foo.cts')
-        t.equal(ld.getReqTarget('foo.mts', p), undefined)
-        t.equal(ld.getReqTarget({ require: './foo.cts' }, p), './foo.cts')
-        t.equal(
+      test('no envs', async () => {
+        const ld = await getLiveDev()
+        assert.equal(ld.getImpTarget('foo.cts'), undefined)
+        assert.equal(ld.getImpTarget({ require: './foo.cts' }), undefined)
+        assert.equal(ld.getImpTarget('./src/foo.cts'), undefined)
+        assert.equal(ld.getImpTarget({ import: './foo.mts' }), './foo.mts')
+        assert.equal(
+          ld.getImpTarget('./src/foo.mts'),
+          './dist/esm/foo.mts',
+        )
+        assert.equal(
+          ld.getImpTarget('./src/index.ts'),
+          './dist/esm/index.ts',
+        )
+        assert.equal(ld.getReqTarget(undefined, p), undefined)
+        assert.equal(ld.getReqTarget('foo.cts', p), 'foo.cts')
+        assert.equal(ld.getReqTarget('foo.mts', p), undefined)
+        assert.equal(
+          ld.getReqTarget({ require: './foo.cts' }, p),
+          './foo.cts',
+        )
+        assert.equal(
           ld.getReqTarget('./src/foo.cts'),
           './dist/commonjs/foo.cts',
         )
-        t.equal(ld.getReqTarget({ import: './foo.mts' }, p), undefined)
-        t.equal(ld.getReqTarget('./src/foo.mts', p), undefined)
-        t.equal(
+        assert.equal(
+          ld.getReqTarget({ import: './foo.mts' }, p),
+          undefined,
+        )
+        assert.equal(ld.getReqTarget('./src/foo.mts', p), undefined)
+        assert.equal(
           ld.getReqTarget('./src/fill-cjs.cts', p),
           './dist/commonjs/fill.ts',
         )
-        t.matchSnapshot(pkg.exports)
+        assert.snapshot(ordered(pkg.exports))
         delete pkg.exports
-        t.end()
       })
 
       for (const c of ['publish', 'pack']) {
-        t.test(c, async t => {
-          t.intercept(process, 'env', {
-            value: {
-              ...process.env,
-              npm_command: c,
-            },
-          })
-          const ld = await getLiveDev(t)
+        test(c, async () => {
+          env({ npm_command: c })
+          const ld = await getLiveDev()
           // should be the same as not having liveDev: true
-          t.equal(ld.getImpTarget('foo.cts'), undefined)
-          t.equal(ld.getImpTarget({ require: './foo.cts' }), undefined)
-          t.equal(ld.getImpTarget('./src/foo.cts'), undefined)
-          t.equal(ld.getImpTarget({ import: './foo.mts' }), './foo.mts')
-          t.equal(ld.getImpTarget('./src/foo.mts'), './dist/esm/foo.mjs')
-          t.equal(ld.getImpTarget('./src/index.ts'), './dist/esm/index.js')
-          t.equal(ld.getReqTarget(undefined, p), undefined)
-          t.equal(ld.getReqTarget('foo.cts', p), 'foo.cts')
-          t.equal(ld.getReqTarget('foo.mts', p), undefined)
-          t.equal(
+          assert.equal(ld.getImpTarget('foo.cts'), undefined)
+          assert.equal(
+            ld.getImpTarget({ require: './foo.cts' }),
+            undefined,
+          )
+          assert.equal(ld.getImpTarget('./src/foo.cts'), undefined)
+          assert.equal(
+            ld.getImpTarget({ import: './foo.mts' }),
+            './foo.mts',
+          )
+          assert.equal(
+            ld.getImpTarget('./src/foo.mts'),
+            './dist/esm/foo.mjs',
+          )
+          assert.equal(
+            ld.getImpTarget('./src/index.ts'),
+            './dist/esm/index.js',
+          )
+          assert.equal(ld.getReqTarget(undefined, p), undefined)
+          assert.equal(ld.getReqTarget('foo.cts', p), 'foo.cts')
+          assert.equal(ld.getReqTarget('foo.mts', p), undefined)
+          assert.equal(
             ld.getReqTarget({ require: './foo.cts' }, p),
             './foo.cts',
           )
-          t.equal(
+          assert.equal(
             ld.getReqTarget('./src/foo.cts'),
             './dist/commonjs/foo.cjs',
           )
-          t.equal(ld.getReqTarget({ import: './foo.mts' }, p), undefined)
-          t.equal(ld.getReqTarget('./src/foo.mts', p), undefined)
-          t.equal(
+          assert.equal(
+            ld.getReqTarget({ import: './foo.mts' }, p),
+            undefined,
+          )
+          assert.equal(ld.getReqTarget('./src/foo.mts', p), undefined)
+          assert.equal(
             ld.getReqTarget('./src/fill-cjs.cts', p),
             './dist/commonjs/fill.js',
           )
-          t.matchSnapshot(pkg.exports)
+          assert.snapshot(ordered(pkg.exports))
           delete pkg.exports
         })
       }
-      t.end()
     })
   }
 })

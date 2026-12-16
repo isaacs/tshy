@@ -1,13 +1,17 @@
-import t from 'tap'
+import { assert, beforeEach, mockImport, test, testdir } from 'ubqtest'
+import { chdir, capture } from './helpers/index.js'
 import type { TshyConfig } from '../src/types.js'
 const mockFail = {
   default: (..._: any[]) => {},
 }
-const fails = t.capture(mockFail, 'default').args
-const exits = t.capture(process, 'exit').args
+const fails = capture(mockFail, 'default')
+let exits: () => unknown[][]
+beforeEach(() => {
+  exits = capture(process, 'exit')
+})
 
-t.chdir(
-  t.testdir({
+chdir(
+  testdir({
     src: {
       folderinsrc: {},
       'fileinsrc.ts': '',
@@ -15,11 +19,9 @@ t.chdir(
   }),
 )
 
-const { default: validExtraDialects } = (await t.mockImport(
-  '../src/valid-extra-dialects.js',
-  {
-    '../src/fail.js': mockFail,
-  },
+const { default: validExtraDialects } = (await mockImport(
+  () => import('../src/valid-extra-dialects.js'),
+  [[() => import('../src/fail.js'), mockFail]],
 )) as typeof import('../src/valid-extra-dialects.js')
 
 const cases: [config: TshyConfig, ok: boolean][] = [
@@ -52,17 +54,16 @@ const cases: [config: TshyConfig, ok: boolean][] = [
 ]
 
 for (const [config, ok] of cases) {
-  t.test(JSON.stringify(config), t => {
+  test(JSON.stringify(config), () => {
     const valid = validExtraDialects(config)
     if (ok) {
-      t.equal(valid, true, 'is valid')
-      t.strictSame(fails(), [], 'no fails')
-      t.strictSame(exits(), [], 'no exits')
+      assert.equal(valid, true, 'is valid')
+      assert.deepEqual(fails(), [], 'no fails')
+      assert.deepEqual(exits(), [], 'no exits')
     } else {
-      t.not(valid, true, 'not valid')
-      t.matchSnapshot(fails(), 'failure message')
-      t.strictSame(exits(), [[1]], 'exit in error')
+      assert.notEqual(valid, true, 'not valid')
+      assert.snapshot(fails(), 'failure message')
+      assert.deepEqual(exits(), [[1]], 'exit in error')
     }
-    t.end()
   })
 }

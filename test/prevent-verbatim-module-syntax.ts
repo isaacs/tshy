@@ -1,31 +1,33 @@
 import chalk from 'chalk'
-import t from 'tap'
+import { assert, beforeEach, test } from 'ubqtest'
+import { capture } from './helpers/index.js'
 import readTypescriptConfig from '../src/read-typescript-config.js'
 import preventVerbatimModuleSyntax from '../src/prevent-verbatim-module-syntax.js'
 
 chalk.level = 3
 
-const exits = t.capture(process, 'exit').args
-const errs = t.capture(console, 'error').args
-const logs = t.capture(console, 'log').args
+let exits: () => unknown[][]
+beforeEach(() => {
+  exits = capture(process, 'exit')
+})
+const errs = capture(console, 'error')
+const logs = capture(console, 'log')
 
-t.test('not set, no worries', t => {
+test('not set, no worries', () => {
   preventVerbatimModuleSyntax()
-  t.strictSame(exits(), [])
-  t.strictSame(errs(), [])
-  t.strictSame(logs(), [])
-  t.end()
+  assert.deepEqual(exits(), [])
+  assert.deepEqual(errs(), [])
+  assert.deepEqual(logs(), [])
 })
 
-t.test('is set, many worries', t => {
+test('is set, many worries', () => {
   readTypescriptConfig().compilerOptions.verbatimModuleSyntax = true
   preventVerbatimModuleSyntax()
-  t.strictSame(exits(), [[1]])
-  t.matchSnapshot(
+  assert.deepEqual(exits(), [[1]])
+  assert.snapshot(
     errs()
       .map(s => s.join(''))
       .join('\n'),
   )
-  t.strictSame(logs(), [])
-  t.end()
+  assert.deepEqual(logs(), [])
 })

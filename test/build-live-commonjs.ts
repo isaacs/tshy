@@ -1,5 +1,6 @@
 import { readdirSync } from 'fs'
-import t from 'tap'
+import { assert, mockImport, test, testdir } from 'ubqtest'
+import { chdir, freshSources } from './helpers/index.js'
 
 type Out = string | Out[]
 const output = (dir = '.tshy-build/commonjs'): Out[] => {
@@ -10,9 +11,9 @@ const output = (dir = '.tshy-build/commonjs'): Out[] => {
     )
 }
 
-t.test('commonjs live dev build', async t => {
-  t.chdir(
-    t.testdir({
+test('commonjs live dev build', async () => {
+  chdir(
+    testdir({
       'package.json': JSON.stringify({
         tshy: {
           commonjsDialects: ['blah', 'no-overrides'],
@@ -30,9 +31,13 @@ t.test('commonjs live dev build', async t => {
       },
     }),
   )
-  const { buildLiveCommonJS } = await t.mockImport<
-    typeof import('../src/build-live-commonjs.js')
-  >('../src/build-live-commonjs.js')
+  const { buildLiveCommonJS } = await mockImport(
+    () => import('../src/build-live-commonjs.js'),
+    [
+      [() => import('../src/package.js'), {}],
+      [() => import('../src/sources.js'), await freshSources()],
+    ],
+  )
   buildLiveCommonJS()
-  t.matchSnapshot(output())
+  assert.snapshot(output())
 })

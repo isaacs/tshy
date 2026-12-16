@@ -1,60 +1,86 @@
-import t from 'tap'
-process.env.FORCE_COLOR = '0'
+import { any, assert, env, mockImport, stub, test } from 'ubqtest'
+import { capture } from './helpers/index.js'
+env({ FORCE_COLOR: '0' })
 const mockConsole = {
   log: () => {},
   debug: () => {},
 }
-const logs = t.capture(mockConsole, 'log').args
-const debug = t.capture(mockConsole, 'debug').args
 
-let buildCalled = false
-await t.mockImport('../dist/esm/index.js', {
-  '../dist/esm/console.js': mockConsole,
-  '../dist/esm/build.js': () => (buildCalled = true),
+test('build if there are no arguments', async () => {
+  stub(process, 'argv', [process.execPath, 'index.js'])
+  const logs = capture(mockConsole, 'log')
+  const debug = capture(mockConsole, 'debug')
+  let buildCalled = false
+  await mockImport(
+    () => import('../src/index.js'),
+    [
+      [() => import('../src/console.js'), mockConsole],
+      [
+        () => import('../src/build.js'),
+        {
+          default: async () => {
+            buildCalled = true
+          },
+        },
+      ],
+    ],
+  )
+  assert.equal(buildCalled, true)
+  assert.match(debug(), [
+    ['building', process.cwd()],
+    ['tshy config', any.object],
+    ['exports', any.object],
+  ])
+  assert.deepEqual(logs(), [['success!']])
 })
-t.equal(buildCalled, true)
-t.match(debug(), [
-  ['building', process.cwd()],
-  ['tshy config', Object],
-  ['exports', Object],
-])
-t.strictSame(logs(), [['success!']])
 
-t.test('print help message', async t => {
-  t.intercept(process, 'argv', {
-    value: [process.execPath, 'index.js', '--help'],
-  })
+test('print help message', async () => {
+  stub(process, 'argv', [process.execPath, 'index.js', '--help'])
   let usageCalled: string | undefined = undefined
-  await t.mockImport('../dist/esm/index.js', {
-    '../dist/esm/usage.js': {
-      default: (n?: string) => (usageCalled = n),
-    },
-  })
-  t.equal(usageCalled, undefined)
+  await mockImport(
+    () => import('../src/index.js'),
+    [
+      [
+        () => import('../src/usage.js'),
+        {
+          default: ((n?: string) => (usageCalled = n)) as any,
+        },
+      ],
+    ],
+  )
+  assert.equal(usageCalled, undefined)
 })
 
-t.test('print usage and error for unknown arg', async t => {
-  t.intercept(process, 'argv', {
-    value: [process.execPath, 'index.js', 'xyz'],
-  })
+test('print usage and error for unknown arg', async () => {
+  stub(process, 'argv', [process.execPath, 'index.js', 'xyz'])
   let usageCalled: string | undefined = undefined
-  await t.mockImport('../dist/esm/index.js', {
-    '../dist/esm/usage.js': {
-      default: (n?: string) => (usageCalled = n),
-    },
-  })
-  t.equal(usageCalled, `Unknown argument: xyz`)
+  await mockImport(
+    () => import('../src/index.js'),
+    [
+      [
+        () => import('../src/usage.js'),
+        {
+          default: ((n?: string) => (usageCalled = n)) as any,
+        },
+      ],
+    ],
+  )
+  assert.equal<unknown>(usageCalled, `Unknown argument: xyz`)
 })
 
-t.test('watch if --watch specified', async t => {
-  t.intercept(process, 'argv', {
-    value: [process.execPath, 'index.js', '--watch'],
-  })
+test('watch if --watch specified', async () => {
+  stub(process, 'argv', [process.execPath, 'index.js', '--watch'])
   let watchCalled = false
-  await t.mockImport('../dist/esm/index.js', {
-    '../dist/esm/watch.js': {
-      default: () => (watchCalled = true),
-    },
-  })
-  t.equal(watchCalled, true)
+  await mockImport(
+    () => import('../src/index.js'),
+    [
+      [
+        () => import('../src/watch.js'),
+        {
+          default: () => (watchCalled = true),
+        },
+      ],
+    ],
+  )
+  assert.equal(watchCalled, true)
 })

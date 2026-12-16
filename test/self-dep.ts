@@ -1,12 +1,20 @@
 import { posix as path, resolve } from 'node:path'
-import t from 'tap'
+import {
+  assert,
+  beforeAll,
+  describe,
+  mockImport,
+  test,
+  testdir,
+} from 'ubqtest'
+import { chdir, capture, cleanPaths } from './helpers/index.js'
 import type { Package } from '../src/types.js'
 
 let mkdirpMade: undefined | string = undefined
 const mkdirp = {
   mkdirpSync: () => mkdirpMade,
 }
-const mkdirpCalls = t.capture(mkdirp, 'mkdirpSync', mkdirp.mkdirpSync).args
+const mkdirpCalls = capture(mkdirp, 'mkdirpSync', mkdirp.mkdirpSync)
 
 import * as FS from 'node:fs'
 let symlinkThrow: Error | undefined = undefined
@@ -24,110 +32,113 @@ const fs = {
   },
   readlinkSync: FS.readlinkSync,
 }
-const symlinkCalls = t.capture(fs, 'symlinkSync', fs.symlinkSync).args
+const symlinkCalls = capture(fs, 'symlinkSync', fs.symlinkSync)
 
 const rimraf = {
   rimrafSync: () => {},
 }
-const rimrafCalls = t.capture(rimraf, 'rimrafSync', rimraf.rimrafSync).args
+const rimrafCalls = capture(rimraf, 'rimrafSync', rimraf.rimrafSync)
 
-const { link, unlink } = (await t.mockImport('../dist/esm/self-link.js', {
-  mkdirp,
-  fs,
-  rimraf,
-  path,
-})) as typeof import('../dist/esm/self-link.js')
+const { link, unlink } = await mockImport(
+  () => import('../src/self-link.js'),
+  [
+    [() => import('mkdirp'), mkdirp as any],
+    [() => import('node:fs'), fs as any],
+    [() => import('rimraf'), rimraf as any],
+    [() => import('node:path'), path],
+  ],
+)
 
-t.test('no pkg name, nothing to do', t => {
+test('no pkg name, nothing to do', () => {
   link({} as Package, 'some/path')
   unlink({} as Package, 'some/path')
-  t.strictSame(symlinkCalls(), [], 'no symlinks')
-  t.strictSame(rimrafCalls(), [], 'no rimrafs')
-  t.strictSame(mkdirpCalls(), [], 'no mkdirps')
-  t.end()
+  assert.deepEqual(symlinkCalls(), [], 'no symlinks')
+  assert.deepEqual(rimrafCalls(), [], 'no rimrafs')
+  assert.deepEqual(mkdirpCalls(), [], 'no mkdirps')
 })
 
-t.test('no selfLink, nothing to do', t => {
+test('no selfLink, nothing to do', () => {
   link({ name: 'name', tshy: { selfLink: false } } as Package, 'some/path')
   unlink(
     { name: 'name', tshy: { selfLink: false } } as Package,
     'some/path',
   )
-  t.strictSame(symlinkCalls(), [], 'no symlinks')
-  t.strictSame(rimrafCalls(), [], 'no rimrafs')
-  t.strictSame(mkdirpCalls(), [], 'no mkdirps')
-  t.end()
+  assert.deepEqual(symlinkCalls(), [], 'no symlinks')
+  assert.deepEqual(rimrafCalls(), [], 'no rimrafs')
+  assert.deepEqual(mkdirpCalls(), [], 'no mkdirps')
 })
 
-t.test('try one more time if it fails', t => {
+test('try one more time if it fails', () => {
   symlinkThrow = new Error('eexist')
   link({ name: 'name', version: '1.2.3' }, 'some/path')
-  t.matchSnapshot(symlinkCalls(), 'symlinks')
-  t.matchSnapshot(rimrafCalls(), 'rimrafs')
-  t.matchSnapshot(mkdirpCalls(), 'mkdirps')
-  t.end()
+  assert.snapshot(cleanPaths(symlinkCalls()), 'symlinks')
+  assert.snapshot(cleanPaths(rimrafCalls()), 'rimrafs')
+  assert.snapshot(cleanPaths(mkdirpCalls()), 'mkdirps')
 })
 
-t.test('throw both times, but accept if best-effort', t => {
+test('throw both times, but accept if best-effort', () => {
   symlinkThrow = new Error('EPERM')
   symlinkThrowAgain = new Error('EPERM')
   link({ name: 'name', version: '1.2.3' }, 'some/path')
-  t.matchSnapshot(symlinkCalls(), 'symlinks')
-  t.matchSnapshot(rimrafCalls(), 'rimrafs')
-  t.matchSnapshot(mkdirpCalls(), 'mkdirps')
-  t.end()
+  assert.snapshot(cleanPaths(symlinkCalls()), 'symlinks')
+  assert.snapshot(cleanPaths(rimrafCalls()), 'rimrafs')
+  assert.snapshot(cleanPaths(mkdirpCalls()), 'mkdirps')
 })
 
-t.test('throw both times, but self-link is required', t => {
+test('throw both times, but self-link is required', () => {
   symlinkThrow = new Error('EPERM')
   symlinkThrowAgain = new Error('EPERM')
-  t.throws(() =>
-    link(
-      { name: 'name', version: '1.2.3', tshy: { selfLink: true } },
-      'some/path',
-    ),
+  assert.throws(
+    () =>
+      link(
+        { name: 'name', version: '1.2.3', tshy: { selfLink: true } },
+        'some/path',
+      ),
+    Error,
   )
-  t.matchSnapshot(symlinkCalls(), 'symlinks')
-  t.matchSnapshot(rimrafCalls(), 'rimrafs')
-  t.matchSnapshot(mkdirpCalls(), 'mkdirps')
-  t.end()
+  assert.snapshot(cleanPaths(symlinkCalls()), 'symlinks')
+  assert.snapshot(cleanPaths(rimrafCalls()), 'rimrafs')
+  assert.snapshot(cleanPaths(mkdirpCalls()), 'mkdirps')
 })
 
-t.test('link, but no dirs made', t => {
+test('link, but no dirs made', () => {
   link({ name: 'name', version: '1.2.3' }, 'some/path')
   unlink({ name: 'name', version: '1.2.3' }, 'some/path')
-  t.matchSnapshot(symlinkCalls(), 'symlinks')
-  t.matchSnapshot(rimrafCalls(), 'rimrafs')
-  t.matchSnapshot(mkdirpCalls(), 'mkdirps')
-  t.end()
+  assert.snapshot(cleanPaths(symlinkCalls()), 'symlinks')
+  assert.snapshot(cleanPaths(rimrafCalls()), 'rimrafs')
+  assert.snapshot(cleanPaths(mkdirpCalls()), 'mkdirps')
 })
 
-t.test('made dir, clean up', t => {
+test('made dir, clean up', () => {
   mkdirpMade = 'some'
   link({ name: 'name', version: '1.2.3' }, 'some/path')
   unlink({ name: 'name', version: '1.2.3' }, 'some/path')
-  t.matchSnapshot(symlinkCalls(), 'symlinks')
-  t.matchSnapshot(rimrafCalls(), 'rimrafs')
-  t.matchSnapshot(mkdirpCalls(), 'mkdirps')
-  t.end()
+  assert.snapshot(cleanPaths(symlinkCalls()), 'symlinks')
+  assert.snapshot(cleanPaths(rimrafCalls()), 'rimrafs')
+  assert.snapshot(cleanPaths(mkdirpCalls()), 'mkdirps')
 })
 
-t.test('already in node_modules, do not create link', t => {
-  const readlinkCalls = t.capture(fs, 'readlinkSync', fs.readlinkSync).args
-
-  const dir = t.testdir({
-    node_modules: {
-      installed: { src: {} },
-      linked: t.fixture('symlink', '../packages/linked'),
-      '@scope': {
-        linked: t.fixture('symlink', '../../packages/scopelinked'),
+describe('already in node_modules, do not create link', () => {
+  let readlinkCalls: () => unknown[][]
+  let dir: string
+  beforeAll(() => {
+    readlinkCalls = capture(fs, 'readlinkSync', fs.readlinkSync)
+    dir = testdir({
+      node_modules: {
         installed: { src: {} },
+        '@scope': { installed: { src: {} } },
       },
-    },
-    packages: {
-      linked: { src: {} },
-      scopelinked: { src: {} },
-    },
+      packages: {
+        linked: { src: {} },
+        scopelinked: { src: {} },
+      },
+    })
+    const nm = resolve(dir, 'node_modules')
+    FS.symlinkSync('../packages/linked', resolve(nm, 'linked'))
+    FS.symlinkSync(
+      '../../packages/scopelinked',
+      resolve(nm, '@scope/linked'),
+    )
   })
 
   const cases: [string, string][] = [
@@ -139,33 +150,34 @@ t.test('already in node_modules, do not create link', t => {
     ['@scope/linked', 'packages/scopelinked'],
   ]
 
-  t.plan(cases.length)
-
   for (const [name, d] of cases) {
-    t.test(d, async t => {
+    test(d, async () => {
       // need a separate import for each test, because this gets cached
       // to save extra readlink and walkUp calls.
-      const { link, unlink } = (await t.mockImport(
-        '../dist/esm/self-link.js',
-        { mkdirp, fs, rimraf },
-      )) as typeof import('../dist/esm/self-link.js')
-      t.chdir(resolve(dir, d))
+      const { link, unlink } = await mockImport(
+        () => import('../src/self-link.js'),
+        [
+          [() => import('mkdirp'), mkdirp as any],
+          [() => import('node:fs'), fs as any],
+          [() => import('rimraf'), rimraf as any],
+        ],
+      )
+      chdir(resolve(dir, d))
       link({ name, version: '1.2.3' }, 'src')
       unlink({ name, version: '1.2.3' }, 'src')
       const rl = readlinkCalls()
       if (name.endsWith('linked')) {
-        t.strictSame(
+        assert.deepEqual(
           rl.pop(),
           [resolve(dir, 'node_modules', name)],
           'found link',
         )
       } else {
-        t.strictSame(rl, [], 'did not need to check for links')
+        assert.deepEqual(rl, [], 'did not need to check for links')
       }
-      t.strictSame(symlinkCalls(), [])
-      t.strictSame(mkdirpCalls(), [])
-      t.strictSame(rimrafCalls(), [])
-      t.end()
+      assert.deepEqual(symlinkCalls(), [])
+      assert.deepEqual(mkdirpCalls(), [])
+      assert.deepEqual(rimrafCalls(), [])
     })
   }
 })

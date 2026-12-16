@@ -1,111 +1,126 @@
-import type { Test } from 'tap'
-import t from 'tap'
+import {
+  assert,
+  beforeAll,
+  describe,
+  mockImport,
+  test,
+  testdir,
+} from 'ubqtest'
+import { chdir } from './helpers/index.js'
 import type { Package } from '../src/types.js'
-import { lstatSync } from 'node:fs'
+import { lstatSync, symlinkSync } from 'node:fs'
 
-t.test('linkedAlready=true in nm', async t => {
-  const dir = t.testdir({
-    node_modules: {
-      notlink: {},
-      name: t.fixture('symlink', '..'),
-      '@scope': { name: t.fixture('symlink', '../..') },
-    },
+describe('linkedAlready=true in nm', () => {
+  let dir: string
+  beforeAll(() => {
+    dir = testdir({ node_modules: { notlink: {}, '@scope': {} } })
+    symlinkSync('..', dir + '/node_modules/name')
+    symlinkSync('../..', dir + '/node_modules/@scope/name')
   })
   for (const [name, expect] of Object.entries({
     name: true,
     '@scope/name': true,
     'some other thing': false,
   })) {
-    t.test(name, async t => {
-      t.chdir(dir)
-      const { linkedAlready } = await t.mockImport<
-        typeof import('../src/self-link.js')
-      >('../src/self-link.js')
+    test(name, async () => {
+      chdir(dir)
+      const { linkedAlready } = await mockImport(
+        () => import('../src/self-link.js'),
+        [[() => import('../src/self-link.js'), {}]],
+      )
       const pkg = { name } as unknown as Package
-      t.equal(linkedAlready(pkg), expect)
+      assert.equal(linkedAlready(pkg), expect)
       // double to verify memoizing
-      t.equal(linkedAlready(pkg), expect)
+      assert.equal(linkedAlready(pkg), expect)
     })
   }
-  t.test('actually in the package also counts', async t => {
-    t.chdir(dir + '/node_modules/notlink')
-    const { linkedAlready } = await t.mockImport<
-      typeof import('../src/self-link.js')
-    >('../src/self-link.js')
+  test('actually in the package also counts', async () => {
+    chdir(dir + '/node_modules/notlink')
+    const { linkedAlready } = await mockImport(
+      () => import('../src/self-link.js'),
+      [[() => import('../src/self-link.js'), {}]],
+    )
     const pkg = { name: 'notlink' } as unknown as Package
-    t.equal(linkedAlready(pkg), true)
+    assert.equal(linkedAlready(pkg), true)
     // double to verify memoizing
-    t.equal(linkedAlready(pkg), true)
+    assert.equal(linkedAlready(pkg), true)
   })
 })
 
-t.test('link/unlink', async t => {
-  t.test('skip cases', t => {
-    const verifyNoLink = async (t: Test, pkg: Package) => {
-      t.chdir(
-        t.testdir({
+describe('link/unlink', () => {
+  describe('skip cases', () => {
+    const verifyNoLink = async (pkg: Package) => {
+      chdir(
+        testdir({
           'package.json': JSON.stringify(pkg),
           dist: { esm: {} },
         }),
       )
-      const { link, unlink } = await t.mockImport<
-        typeof import('../src/self-link.js')
-      >('../src/self-link.js')
+      const { link, unlink } = await mockImport(
+        () => import('../src/self-link.js'),
+        [[() => import('../src/self-link.js'), {}]],
+      )
       link(pkg, 'dist/esm')
       unlink(pkg, 'dist/esm')
-      t.throws(
+      assert.throws(
         () => lstatSync('dist/esm/node_modules/name'),
+        Error,
         'link not created',
       )
     }
-    t.test('selfLink: false', t =>
-      verifyNoLink(t, {
+    test('selfLink: false', () =>
+      verifyNoLink({
         name: 'name',
         tshy: { selfLink: false },
-      } as Package),
-    )
-    t.test('no name', t =>
-      verifyNoLink(t, { tshy: { selfLink: true } } as Package),
-    )
-    t.end()
+      } as Package))
+    test('no name', () =>
+      verifyNoLink({ tshy: { selfLink: true } } as Package))
   })
 
-  t.test('linking', async t => {
-    t.chdir(
-      t.testdir({
+  test('linking', async () => {
+    chdir(
+      testdir({
         dist: { esm: {} },
       }),
     )
     const pkg: Package = { name: 'x', version: '1.2.3' }
-    const { link, unlink } = await t.mockImport<
-      typeof import('../src/self-link.js')
-    >('../src/self-link.js')
+    const { link, unlink } = await mockImport(
+      () => import('../src/self-link.js'),
+      [[() => import('../src/self-link.js'), {}]],
+    )
     link(pkg, 'dist/esm')
     link(pkg, 'dist/esm')
-    t.equal(lstatSync('dist/esm/node_modules/x').isSymbolicLink(), true)
+    assert.equal(
+      lstatSync('dist/esm/node_modules/x').isSymbolicLink(),
+      true,
+    )
     unlink(pkg, 'dist/esm')
     unlink(pkg, 'dist/esm')
-    t.throws(() => lstatSync('dist/esm/node_modules/x'))
+    assert.throws(() => lstatSync('dist/esm/node_modules/x'), Error)
   })
 
-  t.test('linking failure, best effort', async t => {
-    t.chdir(
-      t.testdir({
+  test('linking failure, best effort', async () => {
+    chdir(
+      testdir({
         dist: { esm: {} },
       }),
     )
     const pkg: Package = { name: 'x', version: '1.2.3' }
-    const { link } = await t.mockImport<
-      typeof import('../src/self-link.js')
-    >('../src/self-link.js', {
-      'node:fs': t.createMock(await import('node:fs'), {
-        symlinkSync() {
-          throw new Error('nolinky')
-        },
-      }),
-    })
+    const { link } = await mockImport(
+      () => import('../src/self-link.js'),
+      [
+        [
+          () => import('node:fs'),
+          {
+            symlinkSync() {
+              throw new Error('nolinky')
+            },
+          },
+        ],
+      ],
+    )
     link(pkg, 'dist/esm')
     link(pkg, 'dist/esm')
-    t.throws(() => lstatSync('dist/esm/node_modules/x'))
+    assert.throws(() => lstatSync('dist/esm/node_modules/x'), Error)
   })
 })

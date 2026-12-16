@@ -1,4 +1,4 @@
-import t from 'tap'
+import { assert, test } from 'ubqtest'
 import getImports from '../src/built-imports.js'
 import type { Package } from '../src/types.js'
 
@@ -39,8 +39,7 @@ const cases: [
 
 let i = 0
 for (const [pkg, expect] of cases) {
-  t.test(String(i++), t => {
-    t.strictSame(getImports(pkg as Package), expect)
-    t.end()
+  test(String(i++), () => {
+    assert.deepEqual(getImports(pkg as Package), expect)
   })
 }

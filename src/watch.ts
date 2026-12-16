@@ -15,11 +15,10 @@ const pjData = (): string => {
     return JSON.stringify(
       JSON.parse(readFileSync('./package.json', 'utf8')),
     )
-    /* c8 ignore start */
+    // ubq: not measured: no test has an invalid package.json
   } catch {
     return 'null'
   }
-  /* c8 ignore stop */
 }
 let lastPJData: string = 'null'
 
@@ -76,7 +75,6 @@ export default () => {
     if (r === rootPJ) {
       // check if the data actually changed
       const newData = pjData()
-      /* c8 ignore next */
       if (newData === lastPJData) return
       lastPJData = newData
     }

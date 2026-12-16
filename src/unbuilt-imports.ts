@@ -113,10 +113,8 @@ export const link = async (pkg: Package, dir: string, save = false) => {
 export const unlink = async (pkg: Package, dir: string) => {
   const { imports } = pkg
   if (!imports) return
-  // will always have targets by this point
-  /* c8 ignore start */
+  // ubq: not measured: will always have targets by this point
   if (!targets) targets = await getTargets(imports)
-  /* c8 ignore stop */
   console.debug(`unlink import targets in ${dir}`, targets)
   const lps: Promise<unknown>[] = []
   for (const t of targets) {

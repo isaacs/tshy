@@ -75,13 +75,12 @@ const getConfig = (pkg: Package, sources: Set<string>): TshyConfig => {
         )
       exp[sp] = `./${e}`
     }
-    /* c8 ignore start - should be impossible */
+    // ubq: not measured: should be impossible
     if (!validExports(exp)) {
       console.error('invalid exports pattern, using default exports')
       delete tshy.exports
       exportsConfig = undefined
     } else {
-      /* c8 ignore stop */
       exp['./package.json'] = './package.json'
       tshy.exports = exp
     }

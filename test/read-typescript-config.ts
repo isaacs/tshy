@@ -1,39 +1,43 @@
-import t from 'tap'
+import { assert, describe, mockImport, test, testdir } from 'ubqtest'
+import { chdir } from './helpers/index.js'
 import readTypescriptConfig from '../src/read-typescript-config.js'
 
-const config = readTypescriptConfig()
-t.equal(config, readTypescriptConfig(), 'cached')
+test('cached', () => {
+  assert.equal(readTypescriptConfig(), readTypescriptConfig())
+})
 
-t.test('fail to look up config file', async t => {
+describe('fail to look up config file', () => {
   for (const badpath of ['./notexist.json', 'notexist.json']) {
-    t.test(badpath, async t => {
-      const dir = t.testdir({
+    test(badpath, async () => {
+      const dir = testdir({
         'tsconfig.json': JSON.stringify({
           extends: badpath,
         }),
       })
-      t.chdir(dir)
-      const { default: readTypescriptConfig } = await t.mockImport<
-        typeof import('../src/read-typescript-config.js')
-      >('../src/read-typescript-config.js')
-      t.throws(() => readTypescriptConfig())
+      chdir(dir)
+      const { default: readTypescriptConfig } = await mockImport(
+        () => import('../src/read-typescript-config.js'),
+        [[() => import('../src/read-typescript-config.js'), {}]],
+      )
+      assert.throws(() => readTypescriptConfig(), Error)
     })
   }
 })
 
-t.test('invalid data', async t => {
-  const dir = t.testdir({
+test('invalid data', async () => {
+  const dir = testdir({
     'tsconfig.json': JSON.stringify(['this is not valid']),
   })
-  t.chdir(dir)
-  const { default: readTypescriptConfig } = await t.mockImport<
-    typeof import('../src/read-typescript-config.js')
-  >('../src/read-typescript-config.js')
-  t.throws(() => readTypescriptConfig())
+  chdir(dir)
+  const { default: readTypescriptConfig } = await mockImport(
+    () => import('../src/read-typescript-config.js'),
+    [[() => import('../src/read-typescript-config.js'), {}]],
+  )
+  assert.throws(() => readTypescriptConfig(), Error)
 })
 
-t.test('project extended configs', async t => {
-  const dir = t.testdir({
+test('project extended configs', async () => {
+  const dir = testdir({
     'tsconfig.json': JSON.stringify({
       extends: 'config.json',
     }),
@@ -81,11 +85,12 @@ t.test('project extended configs', async t => {
       },
     },
   })
-  t.chdir(dir)
-  const { default: readTypescriptConfig } = await t.mockImport<
-    typeof import('../src/read-typescript-config.js')
-  >('../src/read-typescript-config.js')
-  t.strictSame(readTypescriptConfig(), {
+  chdir(dir)
+  const { default: readTypescriptConfig } = await mockImport(
+    () => import('../src/read-typescript-config.js'),
+    [[() => import('../src/read-typescript-config.js'), {}]],
+  )
+  assert.deepEqual<unknown>(readTypescriptConfig(), {
     extends: 'config.json',
     compilerOptions: {
       newobject: {},
@@ -95,5 +100,4 @@ t.test('project extended configs', async t => {
       fromBase: true,
     },
   })
-  t.end()
 })

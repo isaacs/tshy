@@ -2,9 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { rimrafSync } from 'rimraf'
-import t from 'tap'
+import { assert, cleanup, describe, mockImport, stub, test } from 'ubqtest'
+import { capture, chdir, freshSources } from './helpers/index.js'
 
-t.test('imports linking', async t => {
+describe('imports linking', () => {
   const require = createRequire(import.meta.url)
 
   // make sure one of them doesn't already have a scripts block
@@ -16,7 +17,7 @@ t.test('imports linking', async t => {
     'basic-imports-only-deps',
     'basic-custom-project',
   ]) {
-    t.test(i, async t => {
+    test(i, async () => {
       // keep the pjs unmodified
       const f = fileURLToPath(
         new URL(`./fixtures/${i}/package.json`, import.meta.url),
@@ -25,14 +26,23 @@ t.test('imports linking', async t => {
         new URL(`./fixtures/${i}/dist`, import.meta.url),
       )
       const pj = JSON.parse(readFileSync(f, 'utf8'))
-      t.teardown(() => {
+      cleanup(() => {
         writeFileSync(f, JSON.stringify(pj, null, 2) + '\n')
         rimrafSync(dist)
       })
 
-      t.chdir(fileURLToPath(new URL('./fixtures/' + i, import.meta.url)))
-      await t.mockImport('../dist/esm/index.js')
-      const logs = t.capture(console, 'log').args
+      chdir(fileURLToPath(new URL('./fixtures/' + i, import.meta.url)))
+      stub(process, 'argv', [process.execPath, 'index.js'])
+      await mockImport(
+        () => import('../src/index.js'),
+        [
+          [() => import('../src/package.js'), {}],
+          [() => import('../src/sources.js'), await freshSources()],
+          [() => import('../src/self-link.js'), {}],
+          [() => import('../src/unbuilt-imports.js'), {}],
+        ],
+      )
+      const logs = capture(console, 'log')
       const { test: testESM } = await import(
         `./fixtures/${i}/dist/esm/index.js`
       )
@@ -40,14 +50,14 @@ t.test('imports linking', async t => {
         `./fixtures/${i}/dist/commonjs/index.js`,
       )
       await testESM()
-      t.strictSame(
+      assert.deepEqual(
         logs(),
         i.startsWith('basic') ?
           [['hello']]
         : [['pkg exports', 'node esm'], ['node esm']],
       )
       await testCJS()
-      t.strictSame(
+      assert.deepEqual(
         logs(),
         i.startsWith('basic') ?
           [['hello']]

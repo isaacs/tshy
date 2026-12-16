@@ -1,36 +1,55 @@
-import t from 'tap'
+import chalk from 'chalk'
+import { assert, beforeEach, describe, mockImport, test } from 'ubqtest'
+import { capture } from './helpers/index.js'
 
-import fail from '../dist/esm/fail.js'
+import fail from '../src/fail.js'
 
-const { default: link } = (await t.mockImport('../dist/esm/usage.js', {
-  chalk: { default: { level: 3, red: { bold: (s: string) => s } } },
-  '../dist/esm/fail.js': fail,
-})) as typeof import('../dist/esm/usage.js')
-const { default: noLink } = (await t.mockImport('../dist/esm/usage.js', {
-  chalk: { default: { level: 0, red: { bold: (s: string) => s } } },
-  '../dist/esm/fail.js': fail,
-})) as typeof import('../dist/esm/usage.js')
+chalk.level = 3
 
-const exits = t.capture(process, 'exit').args
-const errs = t.capture(console, 'error').args
-const logs = t.capture(console, 'log').args
+const { default: link } = await mockImport(
+  () => import('../src/usage.js'),
+  [
+    [
+      () => import('chalk'),
+      { default: { level: 3, red: { bold: (s: string) => s } } } as any,
+    ],
+    [() => import('../src/fail.js'), { default: fail }],
+  ],
+)
+const { default: noLink } = await mockImport(
+  () => import('../src/usage.js'),
+  [
+    [
+      () => import('chalk'),
+      { default: { level: 0, red: { bold: (s: string) => s } } } as any,
+    ],
+    [() => import('../src/fail.js'), { default: fail }],
+  ],
+)
 
-t.test('no error', async t => {
-  t.test('with link', async t => {
+let exits: () => unknown[][]
+beforeEach(() => {
+  exits = capture(process, 'exit')
+})
+const errs = capture(console, 'error')
+const logs = capture(console, 'log')
+
+describe('no error', () => {
+  test('with link', async () => {
     link()
-    t.strictSame(errs(), [])
-    t.strictSame(exits(), [[0]])
-    t.matchSnapshot(
+    assert.deepEqual(errs(), [])
+    assert.deepEqual(exits(), [[0]])
+    assert.snapshot(
       logs()
         .map(s => s.join(''))
         .join('\n'),
     )
   })
-  t.test('no link', async t => {
+  test('no link', async () => {
     noLink()
-    t.strictSame(errs(), [])
-    t.strictSame(exits(), [[0]])
-    t.matchSnapshot(
+    assert.deepEqual(errs(), [])
+    assert.deepEqual(exits(), [[0]])
+    assert.snapshot(
       logs()
         .map(s => s.join(''))
         .join('\n'),
@@ -38,22 +57,22 @@ t.test('no error', async t => {
   })
 })
 
-t.test('with error', async t => {
-  t.test('with link', async t => {
+describe('with error', () => {
+  test('with link', async () => {
     link('error string')
-    t.strictSame(logs(), [])
-    t.strictSame(exits(), [[1]])
-    t.matchSnapshot(
+    assert.deepEqual(logs(), [])
+    assert.deepEqual(exits(), [[1]])
+    assert.snapshot(
       errs()
         .map(s => s.join(''))
         .join('\n'),
     )
   })
-  t.test('no link', async t => {
+  test('no link', async () => {
     noLink('error string')
-    t.strictSame(logs(), [])
-    t.strictSame(exits(), [[1]])
-    t.matchSnapshot(
+    assert.deepEqual(logs(), [])
+    assert.deepEqual(exits(), [[1]])
+    assert.snapshot(
       errs()
         .map(s => s.join(''))
         .join('\n'),
