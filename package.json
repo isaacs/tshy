@@ -7,7 +7,8 @@
   "type": "module",
   "bin": "./dist/esm/bin-min.mjs",
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "dependencies": {
     "@typescript/native-preview": "^7.0.0-dev.20260218.1",
@@ -26,7 +27,7 @@
     "walk-up-path": "^4.0.0"
   },
   "scripts": {
-    "preversion": "npm test",
+    "preversion": "npm run prepare && npm test",
     "postversion": "npm publish",
     "prepublishOnly": "git push origin --follow-tags",
     "prepare": "tsgo -p .tshy/esm.json && bash scripts/fixup.sh",
