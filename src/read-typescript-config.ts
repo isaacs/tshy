@@ -5,7 +5,6 @@
 // configs, just for our purposes.
 import { dirname, isAbsolute, resolve } from 'node:path'
 import config from './config.js'
-import type { ParsedCommandLine } from 'typescript'
 import { readFileSync, statSync } from 'node:fs'
 import { walkUp } from 'walk-up-path'
 import JSON from 'jsonc-simple-parser'
@@ -18,9 +17,17 @@ const isFile = (f: string) => {
   }
 }
 
-let parsedTsConfig: Record<string, unknown> & {
-  compilerOptions: ParsedCommandLine['options']
+// only the options that tshy reads
+type TsConfig = Record<string, unknown> & {
+  compilerOptions: {
+    composite?: boolean
+    incremental?: boolean
+    target?: string
+    verbatimModuleSyntax?: boolean
+  }
 }
+
+let parsedTsConfig: TsConfig
 export default () => {
   const configPath = config.project ?? 'tsconfig.json'
   return (parsedTsConfig ??= parseTsConfig(resolveConfig(configPath)))
