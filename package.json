@@ -1,6 +1,6 @@
 {
   "name": "tshy",
-  "version": "4.1.4",
+  "version": "4.2.0",
   "description": "TypeScript HYbridizer - Hybrid (CommonJS/ESM) TypeScript node package builder",
   "author": "Isaac Z. Schlueter <i@izs.me> (https://izs.me)",
   "license": "BlueOak-1.0.0",
@@ -28,8 +28,7 @@
   },
   "scripts": {
     "preversion": "npm run prepare && npm test",
-    "postversion": "npm publish",
-    "prepublishOnly": "git push origin --follow-tags",
+    "postversion": "git push origin --follow-tags",
     "prepare": "tsgo -p .tshy/esm.json && bash scripts/fixup.sh",
     "format": "prettier --write .",
     "typedoc": "typedoc --tsconfig .tshy/esm.json ./src/*.ts",
