@@ -274,7 +274,6 @@ exports[`with tsconfig.json file > tsconfig.json generate everything 1`] = `
     declarationMap: true,
     esModuleInterop: true,
     forceConsistentCasingInFileNames: true,
-    inlineSources: true,
     jsx: 'react',
     module: 'nodenext',
     moduleResolution: 'nodenext',

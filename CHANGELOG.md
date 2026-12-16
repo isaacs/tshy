@@ -1,3 +1,11 @@
+# 4.2
+
+- Remove `inlineSources` from the default `tsconfig.json`, and
+  recommend `"files": ["dist", "src"]` in `package.json` instead.
+  Existing `tsconfig.json` files do not change. If you delete yours
+  so that tshy generates a new one, then either add `src` to
+  `files`, or set `inlineSources: true`.
+
 # 4.1
 
 - Allow a custom dialect to exist in both `esmDialects` and

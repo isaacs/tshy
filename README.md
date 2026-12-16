@@ -38,7 +38,7 @@ Put this in your package.json to use it with the default configs:
 
 ```json
 {
-  "files": ["dist"],
+  "files": ["dist", "src"],
   "scripts": {
     "prepare": "tshy"
   }
@@ -52,6 +52,23 @@ The built files will end up in `./dist/esm` (ESM) and
 
 Your `exports` will be edited to reflect the correct module entry
 points.
+
+Include `src` in `files`, because the source maps in `dist` point
+to it. This lets debuggers and editors show your TypeScript code.
+
+If there are files in `src` that you do not want to publish, such
+as tests, then leave them out in `files`. The `exclude` config
+only affects the build.
+
+```json
+{
+  "files": ["dist", "src", "!src/**/*.test.ts"]
+}
+```
+
+If you do not want to publish `src`, then set `"inlineSources":
+true` in the `compilerOptions` of your `tsconfig.json`, to put the
+source code in the `.js.map` files.
 
 ## Dual Package Hazards
 

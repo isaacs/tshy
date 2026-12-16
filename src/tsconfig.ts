@@ -33,7 +33,6 @@ const recommended: Record<string, unknown> = {
     declarationMap: true,
     esModuleInterop: true,
     forceConsistentCasingInFileNames: true,
-    inlineSources: true,
     jsx: 'react',
     module: 'nodenext',
     moduleResolution: 'nodenext',
