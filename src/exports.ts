@@ -127,7 +127,7 @@ const getExports = (
             : undefined
           const types =
             liveDev ? undefined : (
-              { types: target.replace(/\.js$/, '.d.ts') }
+              { types: target.replace(/\.([cm]?)js$/, '.d.$1ts') }
             )
           imp[d] = { ...src, ...types, default: target }
         }
@@ -153,7 +153,7 @@ const getExports = (
             : undefined
           const types =
             liveDev ? undefined : (
-              { types: target.replace(/\.js$/, '.d.ts') }
+              { types: target.replace(/\.([cm]?)js$/, '.d.$1ts') }
             )
           req[d] = { ...src, ...types, default: target }
         }

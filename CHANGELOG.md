@@ -23,6 +23,8 @@
 - With `liveDev`, point the `import` condition at the files in `src`,
   if the package type is not `commonjs` and there are no `-esm.mts`
   overrides.
+- Fix the `types` path in `exports` for `.mts` and `.cts` files in
+  custom dialects.
 
 # 4.3
 

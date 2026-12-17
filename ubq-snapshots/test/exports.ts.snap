@@ -446,7 +446,7 @@ exports[`liveDev > commonjs > pack 1`] = `
   "./foo": {
     "import": {
       "deno": {
-        "types": "./dist/esm/deno/foo.mjs",
+        "types": "./dist/esm/deno/foo.d.mts",
         "default": "./dist/esm/deno/foo.mjs"
       },
       "types": "./dist/esm/foo.d.mts",
@@ -456,7 +456,7 @@ exports[`liveDev > commonjs > pack 1`] = `
   "./foo-cjs": {
     "require": {
       "blah": {
-        "types": "./dist/commonjs/blah/foo.cjs",
+        "types": "./dist/commonjs/blah/foo.d.cts",
         "default": "./dist/commonjs/blah/foo.cjs"
       },
       "types": "./dist/commonjs/foo.d.cts",
@@ -508,7 +508,7 @@ exports[`liveDev > commonjs > publish 1`] = `
   "./foo": {
     "import": {
       "deno": {
-        "types": "./dist/esm/deno/foo.mjs",
+        "types": "./dist/esm/deno/foo.d.mts",
         "default": "./dist/esm/deno/foo.mjs"
       },
       "types": "./dist/esm/foo.d.mts",
@@ -518,7 +518,7 @@ exports[`liveDev > commonjs > publish 1`] = `
   "./foo-cjs": {
     "require": {
       "blah": {
-        "types": "./dist/commonjs/blah/foo.cjs",
+        "types": "./dist/commonjs/blah/foo.d.cts",
         "default": "./dist/commonjs/blah/foo.cjs"
       },
       "types": "./dist/commonjs/foo.d.cts",
@@ -570,7 +570,7 @@ exports[`liveDev > commonjs > stage 1`] = `
   "./foo": {
     "import": {
       "deno": {
-        "types": "./dist/esm/deno/foo.mjs",
+        "types": "./dist/esm/deno/foo.d.mts",
         "default": "./dist/esm/deno/foo.mjs"
       },
       "types": "./dist/esm/foo.d.mts",
@@ -580,7 +580,7 @@ exports[`liveDev > commonjs > stage 1`] = `
   "./foo-cjs": {
     "require": {
       "blah": {
-        "types": "./dist/commonjs/blah/foo.cjs",
+        "types": "./dist/commonjs/blah/foo.d.cts",
         "default": "./dist/commonjs/blah/foo.cjs"
       },
       "types": "./dist/commonjs/foo.d.cts",
@@ -682,7 +682,7 @@ exports[`liveDev > module > pack 1`] = `
   "./foo": {
     "import": {
       "deno": {
-        "types": "./dist/esm/deno/foo.mjs",
+        "types": "./dist/esm/deno/foo.d.mts",
         "default": "./dist/esm/deno/foo.mjs"
       },
       "types": "./dist/esm/foo.d.mts",
@@ -692,7 +692,7 @@ exports[`liveDev > module > pack 1`] = `
   "./foo-cjs": {
     "require": {
       "blah": {
-        "types": "./dist/commonjs/blah/foo.cjs",
+        "types": "./dist/commonjs/blah/foo.d.cts",
         "default": "./dist/commonjs/blah/foo.cjs"
       },
       "types": "./dist/commonjs/foo.d.cts",
@@ -744,7 +744,7 @@ exports[`liveDev > module > publish 1`] = `
   "./foo": {
     "import": {
       "deno": {
-        "types": "./dist/esm/deno/foo.mjs",
+        "types": "./dist/esm/deno/foo.d.mts",
         "default": "./dist/esm/deno/foo.mjs"
       },
       "types": "./dist/esm/foo.d.mts",
@@ -754,7 +754,7 @@ exports[`liveDev > module > publish 1`] = `
   "./foo-cjs": {
     "require": {
       "blah": {
-        "types": "./dist/commonjs/blah/foo.cjs",
+        "types": "./dist/commonjs/blah/foo.d.cts",
         "default": "./dist/commonjs/blah/foo.cjs"
       },
       "types": "./dist/commonjs/foo.d.cts",
@@ -806,7 +806,7 @@ exports[`liveDev > module > stage 1`] = `
   "./foo": {
     "import": {
       "deno": {
-        "types": "./dist/esm/deno/foo.mjs",
+        "types": "./dist/esm/deno/foo.d.mts",
         "default": "./dist/esm/deno/foo.mjs"
       },
       "types": "./dist/esm/foo.d.mts",
@@ -816,7 +816,7 @@ exports[`liveDev > module > stage 1`] = `
   "./foo-cjs": {
     "require": {
       "blah": {
-        "types": "./dist/commonjs/blah/foo.cjs",
+        "types": "./dist/commonjs/blah/foo.d.cts",
         "default": "./dist/commonjs/blah/foo.cjs"
       },
       "types": "./dist/commonjs/foo.d.cts",
