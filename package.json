@@ -11,7 +11,6 @@
     "src"
   ],
   "dependencies": {
-    "@typescript/native-preview": "^7.0.0-dev.20260218.1",
     "chalk": "^5.6.2",
     "chokidar": "^4.0.3",
     "foreground-child": "^4.0.0",
@@ -23,15 +22,15 @@
     "resolve-import": "^2.4.2",
     "rimraf": "^6.1.4",
     "sync-content": "^2.0.5",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "walk-up-path": "^4.0.0"
   },
   "scripts": {
     "preversion": "npm run prepare && npm test",
     "postversion": "git push origin --follow-tags",
-    "prepare": "tsgo -p .tshy/esm.json && bash scripts/fixup.sh",
+    "prepare": "tsc -p .tshy/esm.json && bash scripts/fixup.sh",
     "format": "prettier --write .",
-    "typedoc": "typedoc --tsconfig .tshy/esm.json ./src/*.ts",
+    "typedoc": "npx --yes -p typedoc@0.28 -p typescript@6 typedoc --tsconfig .tshy/esm.json ./src/*.ts",
     "test": "ubq",
     "snap": "ubq --update",
     "lint": "oxlint --fix src test",
@@ -57,11 +56,9 @@
     "oxlint-tsgolint": "^7.0.2005",
     "prettier": "^3.9.10",
     "tshy": "^4.1.3",
-    "typedoc": "^0.28.20",
     "ubqtest": "^1.9.0"
   },
   "tshy": {
-    "compiler": "tsgo",
     "dialects": [
       "esm"
     ],

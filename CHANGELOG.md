@@ -1,3 +1,11 @@
+# 5.0
+
+- Use TypeScript 7 by default. To use another version, add
+  `typescript` to the `devDependencies` in your project.
+- Remove the `compiler` option, and the dependency on
+  `@typescript/native-preview`. tshy ignores the option if it is
+  set.
+
 # 4.3
 
 - Remove `inlineSources` from the default `tsconfig.json`, and

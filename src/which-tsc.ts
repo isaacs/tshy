@@ -6,28 +6,12 @@
 // tsc from their local node_modules/.bin/tsc location.
 import { resolveImport } from 'resolve-import/resolve-import-async'
 import { fileURLToPath } from 'url'
-import config from './config.js'
 
-const provider = {
-  tsgo: '@typescript/native-preview',
-  tsc: 'typescript',
-} as const
-
-const pjToCompilerPath = {
-  tsgo: 'bin/tsgo.js',
-  tsc: 'bin/tsc',
-} as const
+const pj = 'typescript/package.json'
 
 // use theirs if possible, otherwise use tshy's
-const resolve = async (pkg: (typeof provider)[keyof typeof provider]) =>
-  await resolveImport(pkg + '/package.json', process.cwd() + '/x').catch(
-    () => resolveImport(pkg + '/package.json', import.meta.url),
-  )
+const resolved = await resolveImport(pj, process.cwd() + '/x').catch(() =>
+  resolveImport(pj, import.meta.url),
+)
 
-const { compiler = 'tsc' } = config
-const provPkg = provider[compiler]
-
-const pjToCompiler = (pj: string) =>
-  pj.slice(0, -1 * 'package.json'.length) + pjToCompilerPath[compiler]
-
-export default pjToCompiler(fileURLToPath(await resolve(provPkg)))
+export default fileURLToPath(new URL('./bin/tsc', resolved))

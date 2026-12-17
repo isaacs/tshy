@@ -11,18 +11,16 @@ formats](https://twitter.com/atcb/status/1702069237710479608).
 
 > > [!NOTICE]
 >
-> ## Upgrading from v3 to v4 and v5
+> ## Upgrading to v5
 >
-> Version 4 switches from TypeScript 5 to TypeScript 6 by
-> default. (Note: you can already preview TypeScript 7 by setting
-> `"compiler": "tsgo"` in your tshy options, or any other version
-> by specify `typescript` as a `devDependency` in your project.)
+> Version 5 uses TypeScript 7 by default. To use another version,
+> add `typescript` to the `devDependencies` in your project.
 >
-> This may cause problems upgrading, because tshy will only
-> create a new `tsconfig.json` file if the file is missing
-> (assuming that you've put it there for a good reason), and the
-> requirements have changed slightly.
+> tshy now ignores the `"compiler"` option. If you set it to
+> `"tsgo"`, then remove it, and remove `@typescript/native-preview`
+> from your project.
 >
+> tshy only creates a `tsconfig.json` file if the file is missing.
 > If you get tsc errors after upgrading, try deleting your
 > `tsconfig.json` file, and re-running tshy.
 
@@ -571,37 +569,19 @@ _If a `tshy.imports` is present (a previous iteration of this
 behavior), it will be merged into the top-level `"imports"` and
 deleted from the `tshy` section._
 
-### Setting the Compiler (Temporary Preview Beta Only!)
+### Setting the Compiler Version
 
-For now, you can set the `compiler` option to either `tsc`
-(currently the default) or `tsgo` (which will presumably
-eventually become the default, but for now is experimental).
+tshy uses the `tsc` from the `typescript` package. If `typescript`
+is in your project, then tshy uses that version. If it is not, then
+tshy uses the version it ships with, which is TypeScript 7.
 
-For example, to opt into using `tsgo`, do this:
+For example, to build with TypeScript 6, do this:
 
-```json
-{
-  "tshy": {
-    "compiler": "tsgo",
-    "exports": {
-      "./package.json": "./package.json",
-      ".": "./src/index.ts"
-    }
-  }
-}
+```
+npm i -D typescript@6
 ```
 
-If you have a version of `typescript` (for `tsc`) or
-`@typescript/native-preview` (for `tsgo`) locally in your
-project, then tshy will use that to find the apporpriate
-compiler. If you do not have one of these deps in your project,
-then tshy will use the one it ships with.
-
-`tsgo` is _much_ faster, but it does come with some caveats as it
-is still in preview/beta status. When it ships fully completed,
-it will be named `tsc` and be a part of the `typescript` package,
-and tshy will update to use that instead, and so this option will
-be removed and ignored.
+tshy ignores the `compiler` option from version 4.
 
 ### Making Noise
 

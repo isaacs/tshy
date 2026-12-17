@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-test('resolve from current project if present, default', async () => {
+test('resolve from current project if present', async () => {
   const dir = testdir({
     node_modules: {
       typescript: {
@@ -23,45 +23,9 @@ test('resolve from current project if present, default', async () => {
   chdir(dir)
   const { default: tsc } = await mockImport(
     () => import('../src/which-tsc.js'),
-    [[() => import('../src/config.js'), { default: {} }]],
+    [[() => import('../src/which-tsc.js'), {}]],
   )
   assert.equal(tsc, resolve(dir, 'node_modules/typescript/bin/tsc'))
-})
-
-test('resolve from current project if present, tsgo', async () => {
-  const dir = testdir({
-    'package.json': JSON.stringify({}),
-    src: {},
-    node_modules: {
-      '@typescript': {
-        'native-preview': {
-          bin: {
-            'tsgo.js': 'imma typa go script compiler',
-          },
-          'package.json': JSON.stringify({
-            bin: './bin/tsgo.js',
-            exports: {
-              './package.json': './package.json',
-            },
-          }),
-        },
-      },
-    },
-  })
-  chdir(dir)
-  const { default: tsc } = await mockImport(
-    () => import('../src/which-tsc.js'),
-    [
-      [
-        () => import('../src/config.js'),
-        { default: { compiler: 'tsgo' } },
-      ],
-    ],
-  )
-  assert.equal(
-    tsc,
-    resolve(dir, 'node_modules/@typescript/native-preview/bin/tsgo.js'),
-  )
 })
 
 test('resolve from here', async () => {
@@ -69,18 +33,13 @@ test('resolve from here', async () => {
   chdir(tmpdir())
   const { default: tsc } = await mockImport(
     () => import('../src/which-tsc.js'),
-    [
-      [
-        () => import('../src/config.js'),
-        { default: { compiler: 'tsgo' } },
-      ],
-    ],
+    [[() => import('../src/which-tsc.js'), {}]],
   )
   assert.equal(
     tsc,
     resolve(
       fileURLToPath(import.meta.url),
-      '../../node_modules/@typescript/native-preview/bin/tsgo.js',
+      '../../node_modules/typescript/bin/tsc',
     ),
   )
 })
