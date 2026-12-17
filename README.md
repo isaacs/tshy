@@ -496,9 +496,9 @@ with this, so any generic `node` program will not be able to run
 your code. For this reason:
 
 - `liveDev` is always disabled when the `npm_command` environment
-  variable is `'publish'` or `'pack'`. In these situations, your
-  code is being built for public consumption, and must be
-  compiled.
+  variable is `'publish'`, `'pack'`, or `'stage'`. In these
+  situations, your code is being built for public consumption, and
+  must be compiled.
 - Code in dist will not be able to be loaded in the node repl
   unless you run it with a loader, such as `node --import=tsx`.
 - Because it links files into place, a rebuild _is_ required when

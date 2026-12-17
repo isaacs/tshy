@@ -583,7 +583,7 @@ describe('liveDev', () => {
         delete pkg.exports
       })
 
-      for (const c of ['publish', 'pack']) {
+      for (const c of ['publish', 'pack', 'stage']) {
         test(c, async () => {
           env({ npm_command: c })
           const ld = await getLiveDev()

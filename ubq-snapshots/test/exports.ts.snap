@@ -546,6 +546,68 @@ exports[`liveDev > commonjs > publish 1`] = `
 }
 `
 
+exports[`liveDev > commonjs > stage 1`] = `
+{
+  ".": {
+    "import": {
+      "deno": {
+        "types": "./dist/esm/deno/index.d.ts",
+        "default": "./dist/esm/deno/index.js"
+      },
+      "types": "./dist/esm/index.d.ts",
+      "default": "./dist/esm/index.js"
+    },
+    "require": {
+      "blah": {
+        "types": "./dist/commonjs/blah/index.d.ts",
+        "default": "./dist/commonjs/blah/index.js"
+      },
+      "types": "./dist/commonjs/index.d.ts",
+      "default": "./dist/commonjs/index.js"
+    }
+  },
+  "./package.json": "./package.json",
+  "./foo": {
+    "import": {
+      "deno": {
+        "types": "./dist/esm/deno/foo.mjs",
+        "default": "./dist/esm/deno/foo.mjs"
+      },
+      "types": "./dist/esm/foo.d.mts",
+      "default": "./dist/esm/foo.mjs"
+    }
+  },
+  "./foo-cjs": {
+    "require": {
+      "blah": {
+        "types": "./dist/commonjs/blah/foo.cjs",
+        "default": "./dist/commonjs/blah/foo.cjs"
+      },
+      "types": "./dist/commonjs/foo.d.cts",
+      "default": "./dist/commonjs/foo.cjs"
+    }
+  },
+  "./fill": {
+    "import": {
+      "deno": {
+        "types": "./dist/esm/deno/fill.d.ts",
+        "default": "./dist/esm/deno/fill.js"
+      },
+      "types": "./dist/esm/fill.d.ts",
+      "default": "./dist/esm/fill.js"
+    },
+    "require": {
+      "blah": {
+        "types": "./dist/commonjs/blah/fill.d.ts",
+        "default": "./dist/commonjs/blah/fill.js"
+      },
+      "types": "./dist/commonjs/fill.d.ts",
+      "default": "./dist/commonjs/fill.js"
+    }
+  }
+}
+`
+
 exports[`liveDev > module > no envs 1`] = `
 {
   ".": {
@@ -659,6 +721,68 @@ exports[`liveDev > module > pack 1`] = `
 `
 
 exports[`liveDev > module > publish 1`] = `
+{
+  ".": {
+    "import": {
+      "deno": {
+        "types": "./dist/esm/deno/index.d.ts",
+        "default": "./dist/esm/deno/index.js"
+      },
+      "types": "./dist/esm/index.d.ts",
+      "default": "./dist/esm/index.js"
+    },
+    "require": {
+      "blah": {
+        "types": "./dist/commonjs/blah/index.d.ts",
+        "default": "./dist/commonjs/blah/index.js"
+      },
+      "types": "./dist/commonjs/index.d.ts",
+      "default": "./dist/commonjs/index.js"
+    }
+  },
+  "./package.json": "./package.json",
+  "./foo": {
+    "import": {
+      "deno": {
+        "types": "./dist/esm/deno/foo.mjs",
+        "default": "./dist/esm/deno/foo.mjs"
+      },
+      "types": "./dist/esm/foo.d.mts",
+      "default": "./dist/esm/foo.mjs"
+    }
+  },
+  "./foo-cjs": {
+    "require": {
+      "blah": {
+        "types": "./dist/commonjs/blah/foo.cjs",
+        "default": "./dist/commonjs/blah/foo.cjs"
+      },
+      "types": "./dist/commonjs/foo.d.cts",
+      "default": "./dist/commonjs/foo.cjs"
+    }
+  },
+  "./fill": {
+    "import": {
+      "deno": {
+        "types": "./dist/esm/deno/fill.d.ts",
+        "default": "./dist/esm/deno/fill.js"
+      },
+      "types": "./dist/esm/fill.d.ts",
+      "default": "./dist/esm/fill.js"
+    },
+    "require": {
+      "blah": {
+        "types": "./dist/commonjs/blah/fill.d.ts",
+        "default": "./dist/commonjs/blah/fill.js"
+      },
+      "types": "./dist/commonjs/fill.d.ts",
+      "default": "./dist/commonjs/fill.js"
+    }
+  }
+}
+`
+
+exports[`liveDev > module > stage 1`] = `
 {
   ".": {
     "import": {

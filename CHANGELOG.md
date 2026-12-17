@@ -18,6 +18,8 @@
   use the ESM build for both `import` and `require()`.
 - Do not add files that match the `exclude` config to `exports` when
   `tshy.exports` is a glob pattern.
+- Turn off `liveDev` for `npm stage publish`, the same as for
+  `npm publish` and `npm pack`.
 
 # 4.3
 

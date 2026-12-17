@@ -110,7 +110,7 @@ describe('liveDev', () => {
     assert.equal(builtLiveCommonJS, true)
     assert.snapshot(calls())
   })
-  for (const s of ['pack', 'publish']) {
+  for (const s of ['pack', 'publish', 'stage']) {
     test(s, async () => {
       env({ npm_command: s })
       const { default: build } = await mockImport(

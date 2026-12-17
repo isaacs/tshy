@@ -7,6 +7,7 @@ import { buildESM } from './build-esm.js'
 import cleanBuildTmp from './clean-build-tmp.js'
 import * as console from './console.js'
 import dialects from './dialects.js'
+import liveDev from './live-dev.js'
 import pkg from './package.js'
 import publishSrc from './publish-src.js'
 import {
@@ -28,10 +29,6 @@ export default async () => {
 
   linkSelfDep(pkg, 'src')
   await linkImports(pkg, 'src')
-  const liveDev =
-    config.liveDev &&
-    process.env.npm_command !== 'publish' &&
-    process.env.npm_command !== 'pack'
   const esm = liveDev ? buildLiveESM : buildESM
   const commonjs = liveDev ? buildLiveCommonJS : buildCommonJS
   if (dialects.includes('esm')) esm()

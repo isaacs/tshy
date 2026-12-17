@@ -2212,3 +2212,83 @@ exports[`liveDev > publish 1`] = `
   ]
 ]
 `
+
+exports[`liveDev > stage 1`] = `
+[
+  [
+    'self-link.link',
+    [
+      {
+        tshy: {
+          exports: {
+            '.': './src/index.ts',
+            './package.json': './package.json'
+          },
+          liveDev: true
+        }
+      },
+      'src'
+    ]
+  ],
+  [
+    'imports.link',
+    [
+      {
+        tshy: {
+          exports: {
+            '.': './src/index.ts',
+            './package.json': './package.json'
+          },
+          liveDev: true
+        }
+      },
+      'src'
+    ]
+  ],
+  [
+    'imports.unlink',
+    [
+      {
+        tshy: {
+          exports: {
+            '.': './src/index.ts',
+            './package.json': './package.json'
+          },
+          liveDev: true
+        }
+      },
+      'src'
+    ]
+  ],
+  [
+    'self-link.unlink',
+    [
+      {
+        tshy: {
+          exports: {
+            '.': './src/index.ts',
+            './package.json': './package.json'
+          },
+          liveDev: true
+        }
+      },
+      'src'
+    ]
+  ],
+  [
+    'self-link.link',
+    [
+      {
+        tshy: {
+          exports: {
+            '.': './src/index.ts',
+            './package.json': './package.json'
+          },
+          liveDev: true
+        }
+      },
+      'dist'
+    ]
+  ]
+]
+`
