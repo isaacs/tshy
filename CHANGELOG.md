@@ -5,6 +5,10 @@
 - Remove the `compiler` option, and the dependency on
   `@typescript/native-preview`. tshy ignores the option if it is
   set.
+- Add `src` to the `files` list in `package.json` if it is not
+  there, with a `!` entry for each pattern in the tshy `exclude`
+  config. Turn off `inlineSources` in the build. To opt out of both,
+  add `"!src"` to `files`.
 
 # 4.3
 

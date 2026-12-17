@@ -22,6 +22,7 @@ type TsConfig = Record<string, unknown> & {
   compilerOptions: {
     composite?: boolean
     incremental?: boolean
+    inlineSources?: boolean
     target?: string
     verbatimModuleSyntax?: boolean
   }

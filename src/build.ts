@@ -8,6 +8,7 @@ import cleanBuildTmp from './clean-build-tmp.js'
 import * as console from './console.js'
 import dialects from './dialects.js'
 import pkg from './package.js'
+import publishSrc from './publish-src.js'
 import {
   link as linkSelfDep,
   unlink as unlinkSelfDep,
@@ -63,5 +64,6 @@ export default async () => {
   console.debug(chalk.cyan.dim('chmod bins'))
   bins()
   console.debug(chalk.cyan.dim('write package.json'))
+  publishSrc(pkg, config.exclude)
   writePackage()
 }

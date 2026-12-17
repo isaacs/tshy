@@ -12,7 +12,9 @@ import * as console from './console.js'
 
 // the commonjs build needs to exclude anything that will be polyfilled
 import config from './config.js'
+import pkg from './package.js'
 import polyfills from './polyfills.js'
+import { optedOut } from './publish-src.js'
 import preventVerbatimModuleSyntax from './prevent-verbatim-module-syntax.js'
 import readTypescriptConfig from './read-typescript-config.js'
 
@@ -54,6 +56,14 @@ const build = (): Record<string, unknown> => ({
     target:
       readTypescriptConfig().compilerOptions.target === undefined ?
         'es2022'
+      : undefined,
+    // not needed, because src is published
+    inlineSources:
+      (
+        readTypescriptConfig().compilerOptions.inlineSources &&
+        !optedOut(pkg)
+      ) ?
+        false
       : undefined,
     rootDir: '../src',
     module: 'nodenext',

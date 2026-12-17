@@ -20,6 +20,10 @@ formats](https://twitter.com/atcb/status/1702069237710479608).
 > `"tsgo"`, then remove it, and remove `@typescript/native-preview`
 > from your project.
 >
+> tshy now publishes `src`, by adding it to `files` in your
+> `package.json`. If you have tests or private files in `src`, check
+> the list before you publish. To opt out, add `"!src"` to `files`.
+>
 > tshy only creates a `tsconfig.json` file if the file is missing.
 > If you get tsc errors after upgrading, try deleting your
 > `tsconfig.json` file, and re-running tshy.
@@ -51,12 +55,13 @@ The built files will end up in `./dist/esm` (ESM) and
 Your `exports` will be edited to reflect the correct module entry
 points.
 
-Include `src` in `files`, because the source maps in `dist` point
-to it. This lets debuggers and editors show your TypeScript code.
+The source maps in `dist` point to `src`, so that debuggers and
+editors can show your TypeScript code. If there is a `files` list
+that does not include `src`, then tshy adds it, with a `!` entry for
+each pattern in the tshy `exclude` config.
 
-If there are files in `src` that you do not want to publish, such
-as tests, then leave them out in `files`. The `exclude` config
-only affects the build.
+If there are other files in `src` that you do not want to publish,
+such as tests, then leave them out in `files`:
 
 ```json
 {
@@ -64,9 +69,10 @@ only affects the build.
 }
 ```
 
-If you do not want to publish `src`, then set `"inlineSources":
-true` in the `compilerOptions` of your `tsconfig.json`, to put the
-source code in the `.js.map` files.
+If you do not want to publish `src`, then add `"!src"` to `files`.
+Set `"inlineSources": true` in the `compilerOptions` of your
+`tsconfig.json` to put the source code in the `.js.map` files. If
+you do not opt out in this way, then tshy turns `inlineSources` off.
 
 ## Dual Package Hazards
 

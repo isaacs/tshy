@@ -107,3 +107,31 @@ test('with custom project tsconfig name', async () => {
     assert.snapshot(JSON.parse(readFileSync(resolve(dir, f), 'utf8')), f)
   }
 })
+
+test('inlineSources is off, unless src is not published', async () => {
+  for (const [files, expect] of [
+    [['dist'], false],
+    [['dist', '!src'], undefined],
+  ] as const) {
+    chdir(
+      testdir({
+        'package.json': JSON.stringify({ files }),
+        'tsconfig.json': JSON.stringify({
+          compilerOptions: { inlineSources: true },
+        }),
+        src: { 'index.ts': '' },
+      }),
+    )
+    await mockImport(
+      () => import('../src/tsconfig.js'),
+      [
+        [() => import('../src/package.js'), {}],
+        [() => import('../src/read-typescript-config.js'), {}],
+      ],
+    )
+    const { compilerOptions } = JSON.parse(
+      readFileSync('.tshy/build.json', 'utf8'),
+    )
+    assert.equal(compilerOptions.inlineSources, expect)
+  }
+})
