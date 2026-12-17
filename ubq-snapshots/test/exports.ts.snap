@@ -615,7 +615,7 @@ exports[`liveDev > module > no envs 1`] = `
       "deno": {
         "default": "./dist/esm/deno/index.ts"
       },
-      "default": "./dist/esm/index.ts"
+      "default": "./src/index.ts"
     },
     "require": {
       "blah": {
@@ -630,7 +630,7 @@ exports[`liveDev > module > no envs 1`] = `
       "deno": {
         "default": "./dist/esm/deno/foo.mts"
       },
-      "default": "./dist/esm/foo.mts"
+      "default": "./src/foo.mts"
     }
   },
   "./foo-cjs": {
@@ -646,7 +646,7 @@ exports[`liveDev > module > no envs 1`] = `
       "deno": {
         "default": "./dist/esm/deno/fill.ts"
       },
-      "default": "./dist/esm/fill.ts"
+      "default": "./src/fill.ts"
     },
     "require": {
       "blah": {

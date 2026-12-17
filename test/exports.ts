@@ -551,14 +551,10 @@ describe('liveDev', () => {
         assert.equal(ld.getImpTarget({ require: './foo.cts' }), undefined)
         assert.equal(ld.getImpTarget('./src/foo.cts'), undefined)
         assert.equal(ld.getImpTarget({ import: './foo.mts' }), './foo.mts')
-        assert.equal(
-          ld.getImpTarget('./src/foo.mts'),
-          './dist/esm/foo.mts',
-        )
-        assert.equal(
-          ld.getImpTarget('./src/index.ts'),
-          './dist/esm/index.ts',
-        )
+        // import loads src directly if the source is ESM
+        const dir = pkgType === 'module' ? './src' : './dist/esm'
+        assert.equal(ld.getImpTarget('./src/foo.mts'), `${dir}/foo.mts`)
+        assert.equal(ld.getImpTarget('./src/index.ts'), `${dir}/index.ts`)
         assert.equal(ld.getReqTarget(undefined, p), undefined)
         assert.equal(ld.getReqTarget('foo.cts', p), 'foo.cts')
         assert.equal(ld.getReqTarget('foo.mts', p), undefined)
@@ -632,4 +628,57 @@ describe('liveDev', () => {
       }
     })
   }
+})
+
+describe('liveDev import target', () => {
+  const getExports = async (tshy: object, sources: string[]) => {
+    const pkg = {
+      name: 'x',
+      version: '1.2.3',
+      type: 'module',
+      tshy: { liveDev: true, exports: { '.': './src/index.ts' }, ...tshy },
+    } as unknown as Package
+    await mockImport(
+      () => import('../src/exports.js'),
+      [
+        [() => import('../src/package.js'), { default: pkg as any }],
+        [() => import('../src/sources.js'), { default: new Set(sources) }],
+      ],
+    )
+    return pkg
+  }
+  const src = { default: './src/index.ts' }
+  const dist = { default: './dist/esm/index.ts' }
+  const cjs = { default: './dist/commonjs/index.ts' }
+
+  test('src, but dist for other dialects', async () => {
+    const pkg = await getExports({ esmDialects: ['deno'] }, [
+      './src/index.ts',
+      './src/index-cjs.cts',
+    ])
+    assert.deepEqual(pkg.exports, {
+      '.': {
+        import: { deno: { default: './dist/esm/deno/index.ts' }, ...src },
+        require: cjs,
+      },
+    })
+    assert.equal(pkg.module, './src/index.ts')
+    assert.equal(pkg.main, './dist/commonjs/index.ts')
+  })
+
+  test('dist if any file has an esm override', async () => {
+    const { exports: exp } = await getExports({}, [
+      './src/index.ts',
+      './src/other.ts',
+      './src/other-esm.mts',
+    ])
+    assert.deepEqual(exp, { '.': { import: dist, require: cjs } })
+  })
+
+  test('no import if there is no esm build', async () => {
+    const { exports: exp } = await getExports({ dialects: ['commonjs'] }, [
+      './src/index.ts',
+    ])
+    assert.deepEqual(exp, { '.': { require: cjs } })
+  })
 })

@@ -491,6 +491,21 @@ This is particularly beneficial in monorepo projects, where
 workspaces may be edited in parallel, and so it's handy to have
 changes reflected in real time without a rebuild.
 
+The `import` condition in `exports` points directly to the files in
+`src`, not to the links in `dist`, if both of these are true:
+
+- The `type` in `package.json` is not `"commonjs"`.
+- No file in `src` has an `-esm.mts` override.
+
+Then `import` always loads the current code, even if an editor
+replaces the file when it saves. A replaced file breaks the hard
+link, so `require()` and custom dialects load the old code until the
+next build.
+
+Code that uses a path relative to its own file, such as
+`../../package.json`, can fail in this mode, because `src` is one
+level higher than `dist/esm`.
+
 Of course, tools that can't handle TypeScript will have a problem
 with this, so any generic `node` program will not be able to run
 your code. For this reason:
@@ -502,7 +517,7 @@ your code. For this reason:
 - Code in dist will not be able to be loaded in the node repl
   unless you run it with a loader, such as `node --import=tsx`.
 - Because it links files into place, a rebuild _is_ required when
-  a file is added or removed.
+  a file is added or removed, unless it is only loaded from `src`.
 
 **Note**: If a package uses Node.js `Worker` scripts or bins that
 are written in TS and need to be compiled, then `liveDev` will

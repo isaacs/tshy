@@ -20,6 +20,9 @@
   `tshy.exports` is a glob pattern.
 - Turn off `liveDev` for `npm stage publish`, the same as for
   `npm publish` and `npm pack`.
+- With `liveDev`, point the `import` condition at the files in `src`,
+  if the package type is not `commonjs` and there are no `-esm.mts`
+  overrides.
 
 # 4.3
 

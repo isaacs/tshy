@@ -15,6 +15,10 @@ import { resolveExport } from './resolve-export.js'
 import type { Package, TshyConfig, TshyExport } from './types.js'
 const { esmDialects = [], commonjsDialects = [] } = config
 
+// In liveDev, import can load src directly, if the files there are ESM,
+// and are the same files that the ESM build has.
+const importSrc = liveDev && pkg.type === 'module' && !polyfills.has('esm')
+
 const getTargetForDialectCondition = <T extends string>(
   s: string | TshyExport | undefined | null,
   dialect: T,
@@ -31,6 +35,14 @@ const getTargetForDialectCondition = <T extends string>(
     // the excluded filename pattern
     const xts = type === 'commonjs' ? '.mts' : '.cts'
     if (s.endsWith(xts)) return undefined
+    if (
+      importSrc &&
+      dialect === 'esm' &&
+      dialects.includes('esm') &&
+      s.startsWith('./src/')
+    ) {
+      return s
+    }
     const pf = dialect === 'commonjs' ? 'cjs' : dialect
     const rel = relative(
       resolve('./src'),
