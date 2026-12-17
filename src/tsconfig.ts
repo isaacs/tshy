@@ -32,6 +32,7 @@ const recommended: Record<string, unknown> = {
   compilerOptions: {
     types: ['node'],
     erasableSyntaxOnly: true,
+    rewriteRelativeImportExtensions: true,
     rootDir: './',
     declaration: true,
     declarationMap: true,

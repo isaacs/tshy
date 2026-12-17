@@ -280,6 +280,7 @@ exports[`with tsconfig.json file > tsconfig.json generate everything 1`] = `
     moduleResolution: 'nodenext',
     noUncheckedIndexedAccess: true,
     resolveJsonModule: true,
+    rewriteRelativeImportExtensions: true,
     rootDir: './',
     skipLibCheck: true,
     sourceMap: true,
