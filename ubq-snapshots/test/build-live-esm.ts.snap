@@ -5,8 +5,8 @@ exports[`esm live dev build 1`] = `
   [
     'blah',
     [
-      'blah-blah.mts',
       'blah-cjs.cts',
+      'blah-esm.mts',
       'blah.ts',
       'index.ts'
     ]
@@ -20,6 +20,7 @@ exports[`esm live dev build 1`] = `
     [
       'blah-blah.mts',
       'blah-cjs.cts',
+      'blah-esm.mts',
       'blah.ts',
       'index.ts'
     ]

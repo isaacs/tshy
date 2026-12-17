@@ -1,9 +1,8 @@
 import chalk from 'chalk'
-import { linkSync, mkdirSync } from 'node:fs'
+import { linkSync, mkdirSync, renameSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import config from './config.js'
 import * as console from './console.js'
-import ifExist from './if-exist.js'
 import polyfills from './polyfills.js'
 import setFolderDialect from './set-folder-dialect.js'
 import sources from './sources.js'
@@ -23,19 +22,12 @@ export const buildLiveESM = () => {
       mkdirSync(dirname(target), { recursive: true })
       linkSync(s, target)
     }
+    // put the link to the override in the place of the original
     for (const [override, orig] of pf?.map.entries() ?? []) {
-      const stemFrom = resolve(
-        `.tshy-build/${dist}`,
-        relative(resolve('src'), resolve(override)),
-      ).replace(/\.mts$/, '')
-      const stemTo = resolve(
-        `.tshy-build/${dist}`,
-        relative(resolve('src'), resolve(orig)),
-      ).replace(/\.tsx?$/, '')
-      ifExist.unlink(`${stemTo}.js.map`)
-      ifExist.unlink(`${stemTo}.d.ts.map`)
-      ifExist.rename(`${stemFrom}.mjs`, `${stemTo}.js`)
-      ifExist.rename(`${stemFrom}.d.mts`, `${stemTo}.d.ts`)
+      renameSync(
+        resolve(`.tshy-build/${dist}`, relative('src', override)),
+        resolve(`.tshy-build/${dist}`, relative('src', orig)),
+      )
     }
     console.error(chalk.cyan.bold('linked ' + d))
   }

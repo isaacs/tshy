@@ -25,6 +25,7 @@
   overrides.
 - Fix the `types` path in `exports` for `.mts` and `.cts` files in
   custom dialects.
+- Use override files, such as `-cjs.cts`, in `liveDev` builds.
 
 # 4.3
 

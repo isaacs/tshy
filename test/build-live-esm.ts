@@ -1,4 +1,4 @@
-import { readdirSync } from 'fs'
+import { readdirSync, readFileSync } from 'fs'
 import { assert, mockImport, test, testdir } from 'ubqtest'
 import { chdir, freshSources } from './helpers/index.js'
 
@@ -25,9 +25,10 @@ test('esm live dev build', async () => {
       }),
       src: {
         'index.ts': '',
-        'blah.ts': '',
-        'blah-blah.mts': '',
+        'blah.ts': 'base',
+        'blah-blah.mts': 'blah override',
         'blah-cjs.cts': '',
+        'blah-esm.mts': 'esm override',
       },
     }),
   )
@@ -40,4 +41,11 @@ test('esm live dev build', async () => {
   )
   buildLiveESM()
   assert.snapshot(output())
+  // the override is in the place of the original
+  const read = (f: string) => readFileSync(f, 'utf8')
+  const dir = '.tshy-build/esm'
+  assert.equal(read(`${dir}/blah.ts`), 'esm override')
+  assert.equal(read(`${dir}/blah/blah.ts`), 'blah override')
+  assert.equal(read(`${dir}/no-overrides/blah.ts`), 'base')
+  assert.equal(read('src/blah.ts'), 'base')
 })

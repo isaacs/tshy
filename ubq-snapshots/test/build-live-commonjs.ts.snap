@@ -5,14 +5,12 @@ exports[`commonjs live dev build 1`] = `
   [
     'blah',
     [
-      'blah-blah.cts',
       'blah-cjs.cts',
       'blah.ts',
       'index.ts'
     ]
   ],
   'blah-blah.cts',
-  'blah-cjs.cts',
   'blah.ts',
   'index.ts',
   [

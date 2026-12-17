@@ -1,4 +1,4 @@
-import { readdirSync } from 'fs'
+import { readdirSync, readFileSync } from 'fs'
 import { assert, mockImport, test, testdir } from 'ubqtest'
 import { chdir, freshSources } from './helpers/index.js'
 
@@ -25,9 +25,9 @@ test('commonjs live dev build', async () => {
       }),
       src: {
         'index.ts': 'console.log("hello")',
-        'blah.ts': '',
-        'blah-blah.cts': '',
-        'blah-cjs.cts': '',
+        'blah.ts': 'base',
+        'blah-blah.cts': 'blah override',
+        'blah-cjs.cts': 'cjs override',
       },
     }),
   )
@@ -40,4 +40,11 @@ test('commonjs live dev build', async () => {
   )
   buildLiveCommonJS()
   assert.snapshot(output())
+  // the override is in the place of the original
+  const read = (f: string) => readFileSync(f, 'utf8')
+  const dir = '.tshy-build/commonjs'
+  assert.equal(read(`${dir}/blah.ts`), 'cjs override')
+  assert.equal(read(`${dir}/blah/blah.ts`), 'blah override')
+  assert.equal(read(`${dir}/no-overrides/blah.ts`), 'base')
+  assert.equal(read('src/blah.ts'), 'base')
 })
