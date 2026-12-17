@@ -1,8 +1,7 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { cpSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { fileURLToPath } from 'node:url'
-import { rimrafSync } from 'rimraf'
-import { assert, cleanup, describe, mockImport, stub, test } from 'ubqtest'
+import { pathToFileURL } from 'node:url'
+import { assert, describe, mockImport, stub, test, testdir } from 'ubqtest'
 import { capture, chdir, freshSources } from './helpers/index.js'
 
 describe('imports linking', () => {
@@ -18,20 +17,12 @@ describe('imports linking', () => {
     'basic-custom-project',
   ]) {
     test(i, async () => {
-      // keep the pjs unmodified
-      const f = fileURLToPath(
-        new URL(`./fixtures/${i}/package.json`, import.meta.url),
-      )
-      const dist = fileURLToPath(
-        new URL(`./fixtures/${i}/dist`, import.meta.url),
-      )
-      const pj = JSON.parse(readFileSync(f, 'utf8'))
-      cleanup(() => {
-        writeFileSync(f, JSON.stringify(pj, null, 2) + '\n')
-        rimrafSync(dist)
+      // build in a copy, because test/build.ts reads the same fixtures
+      const dir = testdir()
+      cpSync(new URL(`./fixtures/${i}`, import.meta.url), dir, {
+        recursive: true,
       })
-
-      chdir(fileURLToPath(new URL('./fixtures/' + i, import.meta.url)))
+      chdir(dir)
       stub(process, 'argv', [process.execPath, 'index.js'])
       await mockImport(
         () => import('../src/index.js'),
@@ -44,11 +35,9 @@ describe('imports linking', () => {
       )
       const logs = capture(console, 'log')
       const { test: testESM } = await import(
-        `./fixtures/${i}/dist/esm/index.js`
+        pathToFileURL(`${dir}/dist/esm/index.js`).href
       )
-      const { test: testCJS } = require(
-        `./fixtures/${i}/dist/commonjs/index.js`,
-      )
+      const { test: testCJS } = require(`${dir}/dist/commonjs/index.js`)
       await testESM()
       assert.deepEqual(
         logs(),
