@@ -1,14 +1,11 @@
-// Bundle the files that tshy made into one file for each module type.
-const output = format => ({
-  file: `dist/${format}/index.min.js`,
-  format,
-  exports: 'named',
-  minify: true,
-  sourcemap: true,
-})
-
 export default {
-  input: 'dist/esm/index.js',
+  input: 'src/index.ts',
   platform: 'node',
-  output: [output('esm')],
+  output: [{
+    file: `dist/esm/index.min.js`,
+    format: 'esm',
+    exports: 'named',
+    minify: true,
+    sourcemap: true,
+  }],
 }
