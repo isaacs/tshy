@@ -111,6 +111,54 @@ describe('basic parsing cases', () => {
       },
     ],
 
+    // excluded files are not built, so they are not exported
+    [
+      { exclude: ['src/**.test.ts'], exports: ['src/*.ts'] },
+      ['./src/index.ts', './src/foo.ts', './src/foo.test.ts'],
+      true,
+      {
+        exclude: ['src/**.test.ts'],
+        exports: {
+          './package.json': './package.json',
+          '.': './src/index.ts',
+          './foo': './src/foo.ts',
+        },
+      },
+    ],
+    [
+      { exclude: ['./src/**/*.test.ts'], exports: ['src/*.ts'] },
+      ['./src/index.ts', './src/foo.ts', './src/foo.test.ts'],
+      true,
+      {
+        exclude: ['./src/**/*.test.ts'],
+        exports: {
+          './package.json': './package.json',
+          '.': './src/index.ts',
+          './foo': './src/foo.ts',
+        },
+      },
+    ],
+    // the name of a folder excludes everything in it, the same as in tsc
+    [
+      { exclude: ['src/a', './src/b/'], exports: 'src/**/*.ts' },
+      [
+        './src/index.ts',
+        './src/a/x.ts',
+        './src/a/deep/x.ts',
+        './src/b/x.ts',
+        './src/abc.ts',
+      ],
+      true,
+      {
+        exclude: ['src/a', './src/b/'],
+        exports: {
+          './package.json': './package.json',
+          '.': './src/index.ts',
+          './abc': './src/abc.ts',
+        },
+      },
+    ],
+
     //@ts-expect-error
     [{ main: 'blah' }, [], false, {}],
 

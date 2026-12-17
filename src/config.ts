@@ -66,8 +66,14 @@ const getConfig = (pkg: Package, sources: Set<string>): TshyConfig => {
     const exp: Exclude<TshyConfig['exports'], undefined> = {}
     const pattern: string | string[] = exportsConfig
     const m = parsePattern(pattern)
+    // excluded files are not built. tsc also excludes everything in a
+    // folder if the pattern matches the folder.
+    const excluded = parsePattern(
+      (tshy.exclude ?? []).flatMap(p => [p, `${p}/**`]),
+    )
     for (const e of sources) {
-      if (!match(e.replace(/^\.\//, ''), m)) continue
+      const file = e.replace(/^\.\//, '')
+      if (!match(file, m) || match(file, excluded)) continue
       // index is main, anything else is a subpath
       const sp =
         /^\.\/src\/index.([mc]?[jt]s|[jt]sx)$/.test(e) ? '.' : (

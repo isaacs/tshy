@@ -16,6 +16,8 @@
 - Add the `moduleSync` option, to add a `module-sync` condition to
   exports. Node.js versions that can load ESM with `require()` then
   use the ESM build for both `import` and `require()`.
+- Do not add files that match the `exclude` config to `exports` when
+  `tshy.exports` is a glob pattern.
 
 # 4.3
 

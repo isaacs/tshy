@@ -828,6 +828,9 @@ builds entirely, you can add an `exclude` `string[]` field to the
 }
 ```
 
+If `tshy.exports` is a glob pattern, or a list of them, then the
+excluded files are not added to `exports`.
+
 ## Other Targets: `browser`, `deno`, etc.
 
 If you have any other dialects that you'd like to support, you
