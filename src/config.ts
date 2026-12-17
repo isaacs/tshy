@@ -45,7 +45,8 @@ const validConfig = (e: unknown): e is TshyConfigMaybeGlobExports =>
   validTypescript(e.typescript) &&
   validBoolean(e, 'selfLink') &&
   validBoolean(e, 'main') &&
-  validBoolean(e, 'liveDev')
+  validBoolean(e, 'liveDev') &&
+  validBoolean(e, 'moduleSync')
 
 const match = (e: string, pattern: Minimatch[]): boolean =>
   pattern.some(m => m.match(e))

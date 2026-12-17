@@ -17,6 +17,7 @@ export type TshyConfigMaybeGlobExports = {
   typescript?: string
   exclude?: string[]
   liveDev?: boolean
+  moduleSync?: boolean
 }
 
 export type TshyConfig = TshyConfigMaybeGlobExports & {

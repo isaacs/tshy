@@ -405,6 +405,83 @@ describe('extra dialects', () => {
   }
 })
 
+describe('moduleSync', () => {
+  const getExports = async (tshy: object, sources: string[]) => {
+    const pkg = {
+      name: 'x',
+      version: '1.2.3',
+      type: 'module',
+      tshy,
+    } as unknown as Package
+    await mockImport(
+      () => import('../src/exports.js'),
+      [
+        [() => import('../src/package.js'), { default: pkg as any }],
+        [() => import('../src/sources.js'), { default: new Set(sources) }],
+      ],
+    )
+    return pkg
+  }
+  const esm = {
+    types: './dist/esm/index.d.ts',
+    default: './dist/esm/index.js',
+  }
+  const cjs = {
+    types: './dist/commonjs/index.d.ts',
+    default: './dist/commonjs/index.js',
+  }
+
+  test('first condition, same as import', async () => {
+    const { exports: exp, main } = await getExports(
+      {
+        moduleSync: true,
+        esmDialects: ['deno'],
+        exports: {
+          '.': './src/index.ts',
+          './c': './src/c.cts',
+          './package.json': './package.json',
+        },
+      },
+      ['./src/index.ts', './src/c.cts'],
+    )
+    const imp = {
+      deno: {
+        types: './dist/esm/deno/index.d.ts',
+        default: './dist/esm/deno/index.js',
+      },
+      ...esm,
+    }
+    const expect = {
+      '.': { 'module-sync': imp, import: imp, require: cjs },
+      './c': {
+        require: {
+          types: './dist/commonjs/c.d.cts',
+          default: './dist/commonjs/c.cjs',
+        },
+      },
+      './package.json': './package.json',
+    }
+    // the order of the conditions matters
+    assert.equal(JSON.stringify(exp), JSON.stringify(expect))
+    assert.equal(main, './dist/commonjs/index.js')
+  })
+
+  test('esm only', async () => {
+    const { exports: exp } = await getExports(
+      {
+        moduleSync: true,
+        dialects: ['esm'],
+        exports: { '.': './src/index.ts' },
+      },
+      ['./src/index.ts'],
+    )
+    assert.equal(
+      JSON.stringify(exp),
+      JSON.stringify({ '.': { 'module-sync': esm, import: esm } }),
+    )
+  })
+})
+
 describe('liveDev', () => {
   for (const pkgType of ['commonjs', 'module'] as const) {
     describe(pkgType, () => {

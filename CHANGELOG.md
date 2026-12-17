@@ -13,6 +13,9 @@
   array.
 - Add the `typescript` option, to name the package that has the `tsc`
   to build with. The default is `typescript`.
+- Add the `moduleSync` option, to add a `module-sync` condition to
+  exports. Node.js versions that can load ESM with `require()` then
+  use the ESM build for both `import` and `require()`.
 
 # 4.3
 

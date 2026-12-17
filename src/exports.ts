@@ -188,6 +188,11 @@ const getExports = (
         default: reqTarget,
       }
     }
+
+    // both import and require() match this, so it has to be first
+    if (c.moduleSync && exp.import) {
+      e[sub] = { 'module-sync': exp.import, ...exp }
+    }
   }
   return e
 }

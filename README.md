@@ -153,6 +153,39 @@ consider if you would be better off with a type check function or
 something other than relying on `instanceof`. There are certainly
 cases where it's unavoidable, but it can be tricky to work with.
 
+### Loading ESM with `require()`
+
+Node.js 20.19, 22.12, and later can load ESM with `require()`, if
+there is no top-level `await`. To use this, set `moduleSync` in the
+tshy config:
+
+```json
+{
+  "tshy": {
+    "moduleSync": true
+  }
+}
+```
+
+tshy then adds a
+[`module-sync`](https://nodejs.org/api/packages.html#conditional-exports)
+condition to each export that it builds as ESM. In these versions of
+Node.js, `import` and `require()` both load the ESM build, so there
+is only one copy of each module. Older versions ignore the condition,
+and load the CommonJS build with `require()`.
+
+This also lets CommonJS code load a package that only has the `esm`
+dialect.
+
+Do not set `moduleSync` if:
+
+- Your ESM code, or any ESM that it imports, has top-level `await`.
+  `require()` will throw an error. tshy does not check for this.
+- The CommonJS build exports something different from the ESM build,
+  for example with `export =` in a `-cjs.cts` file. `require()` will
+  return the ESM exports. Also, TypeScript ignores `module-sync`, so
+  it will still use the CommonJS types.
+
 ### Module Local State
 
 There are some cases where you need something to be the _same
