@@ -101,8 +101,10 @@ const parseTsConfig = (configPath: string, seen = new Set<string>()) => {
       })
     }
     if (!data.compilerOptions) data.compilerOptions = {}
-    if (typeof data.extends === 'string') {
-      const ext = resolveConfig(data.extends, dirname(configPath))
+    // later entries override earlier ones, so apply the last one first
+    for (const e of [data.extends].flat().reverse()) {
+      if (typeof e !== 'string') continue
+      const ext = resolveConfig(e, dirname(configPath))
       if (!seen.has(ext)) {
         seen.add(ext)
         applyExtends(data, parseTsConfig(ext, seen))

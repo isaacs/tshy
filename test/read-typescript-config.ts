@@ -101,3 +101,35 @@ test('project extended configs', async () => {
     },
   })
 })
+
+test('extends array, last one wins', async () => {
+  const dir = testdir({
+    'tsconfig.json': JSON.stringify({
+      extends: ['./a.json', './b.json'],
+      compilerOptions: { own: 'own' },
+    }),
+    'a.json': JSON.stringify({
+      extends: './shared.json',
+      compilerOptions: { own: 'a', both: 'a', onlyA: 'a', shared: 'a' },
+    }),
+    'b.json': JSON.stringify({
+      extends: './shared.json',
+      compilerOptions: { own: 'b', both: 'b', onlyB: 'b' },
+    }),
+    'shared.json': JSON.stringify({
+      compilerOptions: { both: 'shared', shared: 'shared' },
+    }),
+  })
+  chdir(dir)
+  const { default: readTypescriptConfig } = await mockImport(
+    () => import('../src/read-typescript-config.js'),
+    [[() => import('../src/read-typescript-config.js'), {}]],
+  )
+  assert.deepEqual<unknown>(readTypescriptConfig().compilerOptions, {
+    own: 'own',
+    both: 'b',
+    onlyA: 'a',
+    onlyB: 'b',
+    shared: 'shared',
+  })
+})

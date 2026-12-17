@@ -9,6 +9,8 @@
   there, with a `!` entry for each pattern in the tshy `exclude`
   config. Turn off `inlineSources` in the build. To opt out of both,
   add `"!src"` to `files`.
+- Read all the base configs when `extends` in `tsconfig.json` is an
+  array.
 
 # 4.3
 
