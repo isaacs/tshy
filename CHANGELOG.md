@@ -11,6 +11,8 @@
   add `"!src"` to `files`.
 - Read all the base configs when `extends` in `tsconfig.json` is an
   array.
+- Add the `typescript` option, to name the package that has the `tsc`
+  to build with. The default is `typescript`.
 
 # 4.3
 

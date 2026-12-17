@@ -17,6 +17,7 @@ import validExports from './valid-exports.js'
 import validExtraDialects from './valid-extra-dialects.js'
 import validImports from './valid-imports.js'
 import validProject from './valid-project.js'
+import validTypescript from './valid-typescript.js'
 
 const validBoolean = (e: Record<string, unknown>, name: string) => {
   const v = e[name]
@@ -41,6 +42,7 @@ const validConfig = (e: unknown): e is TshyConfigMaybeGlobExports =>
   (e.project === undefined || validProject(e.project)) &&
   (e.exclude === undefined || validExclude(e.exclude)) &&
   validExtraDialects(e) &&
+  validTypescript(e.typescript) &&
   validBoolean(e, 'selfLink') &&
   validBoolean(e, 'main') &&
   validBoolean(e, 'liveDev')

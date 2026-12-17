@@ -14,6 +14,7 @@ export type TshyConfigMaybeGlobExports = {
   esmDialects?: string[]
   sourceDialects?: string[]
   project?: string
+  typescript?: string
   exclude?: string[]
   liveDev?: boolean
 }

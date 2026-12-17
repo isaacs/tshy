@@ -587,6 +587,28 @@ For example, to build with TypeScript 6, do this:
 npm i -D typescript@6
 ```
 
+If your project needs one version of `typescript` as a dependency,
+and another version for the build, then install the build version
+with another name:
+
+```
+npm i -D typescript-7@npm:typescript@7
+```
+
+Then set the `typescript` option to that name:
+
+```json
+{
+  "tshy": {
+    "typescript": "typescript-7"
+  }
+}
+```
+
+The package must have a `bin/tsc` that does everything that the
+TypeScript `tsc` does. If the package is not installed, then the
+build fails.
+
 tshy ignores the `compiler` option from version 4.
 
 ### Making Noise
