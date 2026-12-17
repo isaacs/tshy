@@ -23,6 +23,7 @@ type TsConfig = Record<string, unknown> & {
     composite?: boolean
     incremental?: boolean
     inlineSources?: boolean
+    jsx?: string
     target?: string
     verbatimModuleSyntax?: boolean
   }

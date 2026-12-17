@@ -15,6 +15,7 @@ import config from './config.js'
 import pkg from './package.js'
 import polyfills from './polyfills.js'
 import { optedOut } from './publish-src.js'
+import preventJSXPreserve from './prevent-jsx-preserve.js'
 import preventVerbatimModuleSyntax from './prevent-verbatim-module-syntax.js'
 import readTypescriptConfig from './read-typescript-config.js'
 
@@ -137,6 +138,7 @@ if (config.project === undefined && !existsSync('tsconfig.json')) {
   writeConfig('../tsconfig', recommended)
 } else {
   if (dialects.length > 1) preventVerbatimModuleSyntax()
+  preventJSXPreserve()
   console.debug('using existing tsconfig.json')
 }
 for (const f of readdirSync('.tshy')) {

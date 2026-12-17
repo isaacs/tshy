@@ -926,6 +926,18 @@ provided for you.
 Then the `tsconfig.json` file will be used as the default project
 for code hints in VSCode, neovim, tests, etc.
 
+### Keeping JSX in the Output
+
+To leave the JSX in your built files, so that a bundler can
+transform it, set `"jsx": "react-native"` in the `compilerOptions`
+of your `tsconfig.json`. You do not need to use React Native. This
+setting does the same as `"preserve"`, but the files are named `.js`
+and not `.jsx`.
+
+tshy expects `.tsx` files to be built to `.js`. If `jsx` is set to
+`"preserve"`, then the build fails if a `.tsx` file is in `exports`
+or `imports`, or has a dialect override.
+
 ### Loading from Source
 
 To facilitate jumping directly to source definitions in some
