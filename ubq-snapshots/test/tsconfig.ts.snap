@@ -272,6 +272,7 @@ exports[`with tsconfig.json file > tsconfig.json generate everything 1`] = `
   compilerOptions: {
     declaration: true,
     declarationMap: true,
+    erasableSyntaxOnly: true,
     esModuleInterop: true,
     forceConsistentCasingInFileNames: true,
     jsx: 'react',

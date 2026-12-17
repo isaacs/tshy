@@ -31,6 +31,7 @@ const relativeExclude = exclude.map(e => `../${e.replace(/^\.\//, '')}`)
 const recommended: Record<string, unknown> = {
   compilerOptions: {
     types: ['node'],
+    erasableSyntaxOnly: true,
     rootDir: './',
     declaration: true,
     declarationMap: true,
