@@ -56,6 +56,10 @@ const buildMocks = async (
   [() => import('../src/sources.js'), await freshSources()],
   [() => import('../src/bins.js'), { default: () => {} }],
   [
+    () => import('../src/build-bundles.js'),
+    { default: async () => logCall('build-bundles', []) },
+  ],
+  [
     () => import('../src/build-commonjs.js'),
     { buildCommonJS: () => (builtCommonJS = true) },
   ],

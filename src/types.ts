@@ -18,6 +18,22 @@ export type TshyConfigMaybeGlobExports = {
   exclude?: string[]
   liveDev?: boolean
   moduleSync?: boolean
+  bundle?: TshyBundleConfig
+}
+
+export type TshyBundleOptions = {
+  platform?: 'node' | 'browser' | 'neutral'
+  minify?: boolean
+  external?: string[]
+}
+
+export type TshyBundle = TshyBundleOptions & { input: string }
+
+// The options at the top level are the defaults for each entry. An
+// entry key is an export subpath, so it is not the name of an option.
+export type TshyBundleConfig = TshyBundleOptions & {
+  '.'?: string | TshyBundle
+  [k: `./${string}`]: string | TshyBundle
 }
 
 export type TshyConfig = TshyConfigMaybeGlobExports & {
@@ -44,5 +60,6 @@ export type Package = {
   exports?: ExportsSubpaths
   tshy?: TshyConfigMaybeGlobExports
   imports?: Imports
+  peerDependencies?: Record<string, string>
   [k: string]: unknown
 }

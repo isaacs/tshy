@@ -75,6 +75,10 @@ exports[`build both 1`] = `
     ]
   ],
   [
+    'build-bundles',
+    []
+  ],
+  [
     'self-link.link',
     [
       {
@@ -164,6 +168,10 @@ exports[`build commonjs only 1`] = `
       },
       'src'
     ]
+  ],
+  [
+    'build-bundles',
+    []
   ],
   [
     'self-link.link',
@@ -256,6 +264,10 @@ exports[`build esm only 1`] = `
     ]
   ],
   [
+    'build-bundles',
+    []
+  ],
+  [
     'self-link.link',
     [
       {
@@ -332,6 +344,10 @@ exports[`default settings 1`] = `
       },
       'src'
     ]
+  ],
+  [
+    'build-bundles',
+    []
   ],
   [
     'self-link.link',
@@ -415,6 +431,10 @@ exports[`imports linking > basic 1`] = `
       },
       'src'
     ]
+  ],
+  [
+    'build-bundles',
+    []
   ],
   [
     'self-link.link',
@@ -776,6 +796,10 @@ exports[`imports linking > imports 1`] = `
       },
       'src'
     ]
+  ],
+  [
+    'build-bundles',
+    []
   ],
   [
     'self-link.link',
@@ -1570,6 +1594,10 @@ exports[`imports linking > imports-with-star 1`] = `
     ]
   ],
   [
+    'build-bundles',
+    []
+  ],
+  [
     'self-link.link',
     [
       {
@@ -2036,6 +2064,10 @@ exports[`liveDev > no envs 1`] = `
     ]
   ],
   [
+    'build-bundles',
+    []
+  ],
+  [
     'self-link.link',
     [
       {
@@ -2114,6 +2146,10 @@ exports[`liveDev > pack 1`] = `
       },
       'src'
     ]
+  ],
+  [
+    'build-bundles',
+    []
   ],
   [
     'self-link.link',
@@ -2196,6 +2232,10 @@ exports[`liveDev > publish 1`] = `
     ]
   ],
   [
+    'build-bundles',
+    []
+  ],
+  [
     'self-link.link',
     [
       {
@@ -2274,6 +2314,10 @@ exports[`liveDev > stage 1`] = `
       },
       'src'
     ]
+  ],
+  [
+    'build-bundles',
+    []
   ],
   [
     'self-link.link',

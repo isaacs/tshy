@@ -2,6 +2,7 @@ import chalk from 'chalk'
 import config from './config.js'
 import { syncContentSync } from 'sync-content'
 import bins from './bins.js'
+import buildBundles from './build-bundles.js'
 import { buildCommonJS } from './build-commonjs.js'
 import { buildESM } from './build-esm.js'
 import cleanBuildTmp from './clean-build-tmp.js'
@@ -35,6 +36,8 @@ export default async () => {
   if (dialects.includes('commonjs')) commonjs()
   await unlinkImports(pkg, 'src')
   unlinkSelfDep(pkg, 'src')
+
+  await buildBundles()
 
   console.debug(chalk.cyan.dim('moving to ./dist'))
   syncContentSync('.tshy-build', 'dist')

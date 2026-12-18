@@ -686,6 +686,133 @@ The default is `["esm", "commonjs"]` (ie, both of them). If you
 set it to just one, then only that dialect will be built and
 exported.
 
+### Bundles
+
+tshy can use [rolldown](https://rolldown.rs) to make a bundle of
+an export. A bundle is one file that has all the code of the
+export, so it loads faster. Set the `bundle` config to an object.
+Each key is the export to add, and each value names the export to
+make the bundle from.
+
+```json
+{
+  "tshy": {
+    "exports": {
+      "./package.json": "./package.json",
+      "./raw": "./src/index.ts",
+      "./server/raw": "./src/server.ts"
+    },
+    "bundle": {
+      ".": {
+        "input": "./raw",
+        "platform": "browser",
+        "minify": true
+      },
+      "./server": "./server/raw"
+    }
+  }
+}
+```
+
+A string value is the same as `{ "input": value }`.
+
+- `input` Required. A key in `tshy.exports` that tshy builds from
+  a file in `./src`.
+- `platform` The rolldown `platform` option: `node`, `browser`, or
+  `neutral`. The default is `node`.
+- `minify` Set to `false` to make a bundle that is not minified.
+  The default is `true`.
+- `external` An array of package names. The bundle imports these
+  packages, and does not include their code.
+
+A key in `bundle` must not be a key in `exports`. Two bundles can
+have the same `input`. For example, this package has a minified
+bundle, a bundle that is not minified, and the separate modules:
+
+```json
+{
+  "tshy": {
+    "exports": {
+      "./package.json": "./package.json",
+      "./raw": "./src/index.ts"
+    },
+    "bundle": {
+      ".": "./raw",
+      "./dev": { "input": "./raw", "minify": false }
+    }
+  }
+}
+```
+
+To set the default `platform`, `minify`, or `external` for all
+the bundles, put the option at the top level of `bundle`. The
+value in an entry replaces the default. In this example, both
+bundles have the `external` list, and only `"./server"` is for
+`node`.
+
+```json
+{
+  "tshy": {
+    "bundle": {
+      "platform": "browser",
+      "external": ["some-dep", "@scope/other-dep"],
+      ".": "./raw",
+      "./server": {
+        "input": "./server/raw",
+        "platform": "node"
+      }
+    }
+  }
+}
+```
+
+tshy first builds the package with `tsc`, and then makes each
+bundle from the built JavaScript, one for each dialect. If a
+bundle fails, then the build fails, and `./dist` does not change.
+The bundle file is in the folder of the dialect. Its name is the
+key of the bundle, and then `.min.js` if it is minified, or
+`.bundle.js` if it is not. In the example above, `"."` is
+`./dist/esm/index.min.js`, and `"./dev"` is
+`./dist/esm/dev.bundle.js`. The `types` are those of the input
+export. For the
+config above, this is the `"."` export:
+
+```json
+{
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.min.js"
+      },
+      "require": {
+        "types": "./dist/commonjs/index.d.ts",
+        "default": "./dist/commonjs/index.min.js"
+      }
+    }
+  }
+}
+```
+
+Each bundle has a source map that points to the TypeScript files
+in `./src`.
+
+The bundle includes the code of all the modules that it imports.
+That includes the `dependencies` in `node_modules`, and the
+package `#imports`. These are not in the bundle:
+
+- Node.js builtin modules.
+- The `peerDependencies` of the package.
+- The packages in the `external` list.
+- Imports that rolldown cannot find, such as a dependency that is
+  not installed.
+
+tshy uses the `rolldown` in the `devDependencies` of your project
+if there is one, and its own if not.
+
+A `liveDev` build has no bundles. The bundle exports point to the
+same files as their input exports.
+
 ### Suppressing the self-link
 
 See below about **Local Package `exports`** for an explanation of

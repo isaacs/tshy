@@ -1,3 +1,8 @@
+# 5.1
+
+- Add the `bundle` option, to make a bundle of an export with
+  rolldown, and add an export for it.
+
 # 5.0
 
 - Use TypeScript 7 by default. To use another version, add

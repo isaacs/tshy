@@ -11,6 +11,7 @@ import type {
   TshyConfig,
   TshyConfigMaybeGlobExports,
 } from './types.js'
+import validBundle from './valid-bundle.js'
 import validDialects from './valid-dialects.js'
 import validExclude from './valid-exclude.js'
 import validExports from './valid-exports.js'
@@ -119,6 +120,12 @@ const getConfig = (pkg: Package, sources: Set<string>): TshyConfig => {
     tshy.exports = e
     exportsConfig = e
   }
+  validBundle(
+    config.bundle,
+    // ubq: not measured: config always has exports
+    config.exports ?? {},
+    sources,
+  )
   // return the filled out config, but leave the package.json
   // exports as they were, as long as they turned out to be valid.
   pkg.tshy = { ...tshy, exports: exportsConfig }

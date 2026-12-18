@@ -4,6 +4,7 @@ import type {
   ConditionalValueObject,
   ExportsSubpaths,
 } from 'resolve-import'
+import { getBundles } from './bundles.js'
 import config from './config.js'
 import dialects from './dialects.js'
 import fail from './fail.js'
@@ -250,6 +251,7 @@ export const setMain = (
 }
 
 pkg.exports = getExports(config, pkg.type)
+export const bundles = getBundles(config, pkg.exports, liveDev)
 
 setMain(config, pkg as Package & { exports: ExportsSubpaths })
 export default pkg.exports

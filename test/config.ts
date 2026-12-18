@@ -162,6 +162,26 @@ describe('basic parsing cases', () => {
     //@ts-expect-error
     [{ main: 'blah' }, [], false, {}],
 
+    [
+      { bundle: { './min': './index' }, exports: 'src/*.ts' },
+      ['./src/index.ts'],
+      false,
+      {},
+    ],
+
+    [
+      { bundle: { './min': '.' } },
+      ['./src/index.ts'],
+      true,
+      {
+        bundle: { './min': '.' },
+        exports: {
+          './package.json': './package.json',
+          '.': './src/index.ts',
+        },
+      },
+    ],
+
     //@ts-expect-error
     [{ imports: 'blah' }, [], false, {}],
 
