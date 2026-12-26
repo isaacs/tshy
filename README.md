@@ -706,6 +706,7 @@ make the bundle from.
       ".": {
         "input": "./raw",
         "platform": "browser",
+        "external": [ "@some/package" ],
         "minify": true
       },
       "./server": "./server/raw"
