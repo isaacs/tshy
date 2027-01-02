@@ -706,7 +706,7 @@ make the bundle from.
       ".": {
         "input": "./raw",
         "platform": "browser",
-        "external": [ "@some/package" ],
+        "external": ["@some/package"],
         "minify": true
       },
       "./server": "./server/raw"
@@ -1178,7 +1178,7 @@ tsconfig file. This is often useful when you have multiple
   `typescript-eslint`, specifying `"noEmit": true` and
   `"include": ["**/*.ts"]`
 - A `tsconfig.build.json` for compilation, with `"noEmit":
-false`. Note that the [caveats](#tsconfigs) above still apply.
+  false`. Note that the [caveats](#tsconfigs) above still apply.
 
 ```json
 {

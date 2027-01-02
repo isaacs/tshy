@@ -10,12 +10,12 @@ export default (pkg: Package): Package['sideEffects'] => {
   if (sideEffects === undefined) return undefined
   if (typeof sideEffects === 'boolean') return sideEffects
   return sideEffects.map(v =>
-    typeof v === 'string' && v.startsWith('./src/') ?
-      './' +
-      v
-        .substring('./src/'.length)
-        .replace(/\.([cm]?)ts$/, '.$1js')
-        .replace(/\.tsx$/, '.js')
-    : v,
+    typeof v === 'string' && v.startsWith('./src/')
+      ? './' +
+        v
+          .substring('./src/'.length)
+          .replace(/\.([cm]?)ts$/, '.$1js')
+          .replace(/\.tsx$/, '.js')
+      : v,
   )
 }

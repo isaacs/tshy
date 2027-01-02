@@ -53,13 +53,14 @@ const match = (e: string, pattern: Minimatch[]): boolean =>
   pattern.some(m => m.match(e))
 
 const parsePattern = (p: string | string[]): Minimatch[] =>
-  Array.isArray(p) ?
-    p.map(p => new Minimatch(p.replace(/^\.\//, '')))
-  : parsePattern([p])
+  Array.isArray(p)
+    ? p.map(p => new Minimatch(p.replace(/^\.\//, '')))
+    : parsePattern([p])
 
 const getConfig = (pkg: Package, sources: Set<string>): TshyConfig => {
-  const tshy: TshyConfigMaybeGlobExports =
-    validConfig(pkg.tshy) ? pkg.tshy : {}
+  const tshy: TshyConfigMaybeGlobExports = validConfig(pkg.tshy)
+    ? pkg.tshy
+    : {}
   let exportsConfig = tshy.exports
   if (typeof exportsConfig === 'string' || Array.isArray(exportsConfig)) {
     // Strip off the `./src` prefix and the extension
@@ -76,11 +77,10 @@ const getConfig = (pkg: Package, sources: Set<string>): TshyConfig => {
       const file = e.replace(/^\.\//, '')
       if (!match(file, m) || match(file, excluded)) continue
       // index is main, anything else is a subpath
-      const sp =
-        /^\.\/src\/index.([mc]?[jt]s|[jt]sx)$/.test(e) ? '.' : (
-          './' +
+      const sp = /^\.\/src\/index.([mc]?[jt]s|[jt]sx)$/.test(e)
+        ? '.'
+        : './' +
           e.replace(/^\.\/src\//, '').replace(/\.([mc]?[tj]s|[jt]sx)$/, '')
-        )
       exp[sp] = `./${e}`
     }
     // ubq: not measured: should be impossible

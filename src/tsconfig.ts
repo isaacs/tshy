@@ -52,22 +52,20 @@ const recommended: Record<string, unknown> = {
 
 const build = (): Record<string, unknown> => ({
   extends:
-    config.project === undefined ?
-      '../tsconfig.json'
-    : join('..', config.project),
+    config.project === undefined
+      ? '../tsconfig.json'
+      : join('..', config.project),
   compilerOptions: {
     target:
-      readTypescriptConfig().compilerOptions.target === undefined ?
-        'es2022'
-      : undefined,
+      readTypescriptConfig().compilerOptions.target === undefined
+        ? 'es2022'
+        : undefined,
     // not needed, because src is published
     inlineSources:
-      (
-        readTypescriptConfig().compilerOptions.inlineSources &&
-        !optedOut(pkg)
-      ) ?
-        false
-      : undefined,
+      readTypescriptConfig().compilerOptions.inlineSources &&
+      !optedOut(pkg)
+        ? false
+        : undefined,
     rootDir: '../src',
     module: 'nodenext',
     moduleResolution: 'nodenext',

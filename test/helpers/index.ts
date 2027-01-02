@@ -43,14 +43,15 @@ export const capture = (
 
 /** Replace the paths that differ between machines, for snapshots. */
 export const cleanPaths = (v: unknown): unknown =>
-  typeof v === 'string' ?
-    v
-      .replaceAll(process.execPath, '{NODE}')
-      .replaceAll(root, '{CWD}')
-      .replace(/\\/g, '/')
-  : Array.isArray(v) ? v.map(cleanPaths)
-  : v && typeof v === 'object' ?
-    Object.fromEntries(
-      Object.entries(v).map(([k, v]) => [k, cleanPaths(v)]),
-    )
-  : v
+  typeof v === 'string'
+    ? v
+        .replaceAll(process.execPath, '{NODE}')
+        .replaceAll(root, '{CWD}')
+        .replace(/\\/g, '/')
+    : Array.isArray(v)
+      ? v.map(cleanPaths)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.entries(v).map(([k, v]) => [k, cleanPaths(v)]),
+          )
+        : v

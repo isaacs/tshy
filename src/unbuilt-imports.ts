@@ -86,12 +86,12 @@ export const link = async (pkg: Package, dir: string, save = false) => {
     const l = t.replace(/^\.\//, '')
     const df = dirname(l)
     const dfrel =
-      df === '.' ? '' : (
-        df
-          .split('/')
-          .map(() => '../')
-          .join('')
-      )
+      df === '.'
+        ? ''
+        : df
+            .split('/')
+            .map(() => '../')
+            .join('')
     const dest = dir + '/' + l
     const src = rel + '/' + dfrel + l
     if (save) saveSet.set(dest, src)

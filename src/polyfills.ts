@@ -31,10 +31,7 @@ export class PolyfillSet {
     }
     const ts = f.substring(0, f.length - ending.length) + '.ts'
     const tsx = ts + 'x'
-    const src =
-      sources.has(ts) ? ts
-      : sources.has(tsx) ? tsx
-      : undefined
+    const src = sources.has(ts) ? ts : sources.has(tsx) ? tsx : undefined
     if (!src) {
       return
     }

@@ -9,9 +9,9 @@ const normalize = (f: string) =>
   posix.join('/', f).slice(1).replace(/\/$/, '')
 
 const getFiles = ({ files }: Package): string[] | undefined =>
-  Array.isArray(files) ?
-    files.filter(f => typeof f === 'string')
-  : undefined
+  Array.isArray(files)
+    ? files.filter(f => typeof f === 'string')
+    : undefined
 
 export const optedOut = (pkg: Package) =>
   !!getFiles(pkg)?.some(

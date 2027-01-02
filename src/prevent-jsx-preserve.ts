@@ -9,12 +9,13 @@ import polyfills from './polyfills.js'
 import readTypescriptConfig from './read-typescript-config.js'
 
 const findTsx = (v: unknown): string[] =>
-  typeof v === 'string' ?
-    /^(\.\/)?src\/.*\.tsx$/.test(v) ?
-      [v]
-    : []
-  : v && typeof v === 'object' ? Object.values(v).flatMap(findTsx)
-  : []
+  typeof v === 'string'
+    ? /^(\.\/)?src\/.*\.tsx$/.test(v)
+      ? [v]
+      : []
+    : v && typeof v === 'object'
+      ? Object.values(v).flatMap(findTsx)
+      : []
 
 export default () => {
   const { jsx } = readTypescriptConfig().compilerOptions

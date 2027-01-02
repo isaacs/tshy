@@ -41,16 +41,16 @@ describe('imports linking', () => {
       await testESM()
       assert.deepEqual(
         logs(),
-        i.startsWith('basic') ?
-          [['hello']]
-        : [['pkg exports', 'node esm'], ['node esm']],
+        i.startsWith('basic')
+          ? [['hello']]
+          : [['pkg exports', 'node esm'], ['node esm']],
       )
       await testCJS()
       assert.deepEqual(
         logs(),
-        i.startsWith('basic') ?
-          [['hello']]
-        : [['pkg exports', 'node esm'], ['node cjs']],
+        i.startsWith('basic')
+          ? [['hello']]
+          : [['pkg exports', 'node esm'], ['node cjs']],
       )
     })
   }

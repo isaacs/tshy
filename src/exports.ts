@@ -23,12 +23,16 @@ const importSrc = liveDev && pkg.type === 'module' && !polyfills.has('esm')
 const getTargetForDialectCondition = <T extends string>(
   s: string | TshyExport | undefined | null,
   dialect: T,
-  condition: T extends 'esm' ? 'import'
-  : T extends 'commonjs' ? 'require'
-  : T,
-  type: T extends 'esm' ? 'esm'
-  : T extends 'commonjs' ? 'commonjs'
-  : 'esm' | 'commonjs',
+  condition: T extends 'esm'
+    ? 'import'
+    : T extends 'commonjs'
+      ? 'require'
+      : T,
+  type: T extends 'esm'
+    ? 'esm'
+    : T extends 'commonjs'
+      ? 'commonjs'
+      : 'esm' | 'commonjs',
   polyfills: Map<string, PolyfillSet> = new Map(),
 ): string | undefined | null => {
   if (s === undefined) return undefined
@@ -51,14 +55,14 @@ const getTargetForDialectCondition = <T extends string>(
     )
     const target = liveDev ? rel : rel.replace(/\.([mc]?)tsx?$/, '.$1js')
     const dt =
-      dialect === 'commonjs' || dialect === 'esm' ?
-        dialect
-      : `${type}/${dialect}`
-    return (
-      !s || !s.startsWith('./src/') ? s
-      : dialects.includes(type) ? `./dist/${dt}/${target}`
-      : undefined
-    )
+      dialect === 'commonjs' || dialect === 'esm'
+        ? dialect
+        : `${type}/${dialect}`
+    return !s || !s.startsWith('./src/')
+      ? s
+      : dialects.includes(type)
+        ? `./dist/${dt}/${target}`
+        : undefined
   }
   return resolveExport(s, [condition])
 }
@@ -123,13 +127,12 @@ const getExports = (
         if (target) {
           const imp = (exp.import ??= {}) as ConditionalValueObject
           const src =
-            pkgType === 'module' || source.endsWith('.mts') ?
-              getSourceDialects(source, c)
-            : undefined
-          const types =
-            liveDev ? undefined : (
-              { types: target.replace(/\.([cm]?)js$/, '.d.$1ts') }
-            )
+            pkgType === 'module' || source.endsWith('.mts')
+              ? getSourceDialects(source, c)
+              : undefined
+          const types = liveDev
+            ? undefined
+            : { types: target.replace(/\.([cm]?)js$/, '.d.$1ts') }
           imp[d] = { ...src, ...types, default: target }
         }
       }
@@ -149,13 +152,12 @@ const getExports = (
         if (target) {
           const req = (exp.require ??= {}) as ConditionalValueObject
           const src =
-            pkgType === 'commonjs' || source.endsWith('.cts') ?
-              getSourceDialects(source, c)
-            : undefined
-          const types =
-            liveDev ? undefined : (
-              { types: target.replace(/\.([cm]?)js$/, '.d.$1ts') }
-            )
+            pkgType === 'commonjs' || source.endsWith('.cts')
+              ? getSourceDialects(source, c)
+              : undefined
+          const types = liveDev
+            ? undefined
+            : { types: target.replace(/\.([cm]?)js$/, '.d.$1ts') }
           req[d] = { ...src, ...types, default: target }
         }
       }
@@ -165,13 +167,12 @@ const getExports = (
     if (impTarget) {
       const source = s && (polyfills.get('esm')?.rmap.get(s) ?? s)
       const src =
-        pkgType === 'module' || source.endsWith('.mts') ?
-          getSourceDialects(source, c)
-        : undefined
-      const types =
-        liveDev ? undefined : (
-          { types: impTarget.replace(/\.(m?)js$/, '.d.$1ts') }
-        )
+        pkgType === 'module' || source.endsWith('.mts')
+          ? getSourceDialects(source, c)
+          : undefined
+      const types = liveDev
+        ? undefined
+        : { types: impTarget.replace(/\.(m?)js$/, '.d.$1ts') }
       exp.import = {
         ...(exp.import as ConditionalValueObject),
         ...src,
@@ -182,13 +183,12 @@ const getExports = (
     if (reqTarget) {
       const source = s && (polyfills.get('cjs')?.rmap.get(s) ?? s)
       const src =
-        pkgType === 'commonjs' || source.endsWith('.cts') ?
-          getSourceDialects(source, c)
-        : undefined
-      const types =
-        liveDev ? undefined : (
-          { types: reqTarget.replace(/\.(c?)js$/, '.d.$1ts') }
-        )
+        pkgType === 'commonjs' || source.endsWith('.cts')
+          ? getSourceDialects(source, c)
+          : undefined
+      const types = liveDev
+        ? undefined
+        : { types: reqTarget.replace(/\.(c?)js$/, '.d.$1ts') }
 
       exp.require = {
         ...(exp.require as ConditionalValueObject),
