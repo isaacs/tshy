@@ -14,15 +14,15 @@
     "chalk": "^5.6.2",
     "chokidar": "^4.0.3",
     "foreground-child": "^4.0.0",
-    "glob": "^14.0.3",
+    "glob": "^15.0.21",
     "jsonc-simple-parser": "^3.0.0",
     "minimatch": "^11.0.4",
     "mkdirp": "^3.0.1",
     "polite-json": "^5.0.0",
-    "resolve-import": "^2.4.2",
-    "rimraf": "^6.1.4",
-    "rolldown": "^1.5.1",
-    "sync-content": "^2.0.5",
+    "resolve-import": "^2.4.5",
+    "rimraf": "^6.1.7",
+    "rolldown": "^1.6.0",
+    "sync-content": "^2.0.8",
     "typescript": "^7.0.2",
     "walk-up-path": "^4.0.0"
   },
@@ -32,7 +32,7 @@
     "prebuild": "tsc -p .tshy/esm.json --noEmit",
     "build": "rolldown -c && chmod 0755 dist/esm/index.min.js",
     "prepare": "npm run build",
-    "format": "prettier --write .",
+    "format": "oxfmt",
     "typedoc": "npx --yes -p typedoc@0.28 -p typescript@6 typedoc --tsconfig .tshy/esm.json ./src/*.ts",
     "test": "ubq",
     "snap": "ubq --update",
@@ -53,12 +53,10 @@
     "build"
   ],
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.0.2005",
-    "prettier": "^3.9.10",
-    "ubqtest": "^1.9.0"
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "ubqtest": "^2.1.0"
   },
   "tshy": {
     "dialects": [
