@@ -77,7 +77,7 @@ exports[`build whenever changes happen 2`] = `
 
 exports[`watch options and targets 1`] = `
 {
-  bin: '{CWD}/src/index.js',
+  bin: '{CWD}/src/index.min.js',
   options: {
     ignoreInitial: true,
     ignorePermissionErrors: true,

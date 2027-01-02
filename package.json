@@ -11,8 +11,8 @@
     "src"
   ],
   "dependencies": {
-    "chalk": "^5.6.2",
-    "chokidar": "^4.0.3",
+    "chalk": "^6.0.1",
+    "chokidar": "^6.0.1",
     "foreground-child": "^4.0.0",
     "glob": "^15.0.21",
     "jsonc-simple-parser": "^3.0.0",
