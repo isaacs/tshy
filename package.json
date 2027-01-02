@@ -19,7 +19,7 @@
     "minimatch": "^11.0.4",
     "mkdirp": "^3.0.1",
     "polite-json": "^5.0.0",
-    "resolve-import": "^2.4.5",
+    "resolve-import": "^2.4.6",
     "rimraf": "^6.1.7",
     "rolldown": "^1.6.0",
     "sync-content": "^2.0.8",
