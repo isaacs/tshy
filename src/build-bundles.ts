@@ -99,7 +99,6 @@ export default async () => {
         output: {
           file: inBuild(file),
           format,
-          exports: 'named',
           minify,
           sourcemap: true,
         },

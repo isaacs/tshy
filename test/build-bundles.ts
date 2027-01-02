@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { assert, mockImport, spy, test, testdir } from 'ubqtest'
@@ -31,9 +32,8 @@ const load = async (
 ) => {
   const fail = spy((_: string, __?: Error) => {})
   const p = { name: 'pkg', version: '1.0.0', ...pkg }
-  const ri: MockList =
-    resolveImport ?
-      [
+  const ri: MockList = resolveImport
+    ? [
         [
           () => import('resolve-import/resolve-import-async'),
           { resolveImport },
@@ -226,6 +226,46 @@ export const req = () => require('pkg/other')
 
   const deno = readFileSync('.tshy-build/esm/deno/index.min.js', 'utf8')
   assert.match(deno, /`deno`/)
+})
+
+test('commonjs bundle of an entry that its own modules require', async () => {
+  const dir = testdir({
+    '.tshy-build': {
+      commonjs: {
+        'package.json': '{"type":"commonjs"}',
+        'index.js': `"use strict"
+Object.defineProperty(exports, "__esModule", { value: true })
+exports.one = void 0
+const dep_js_1 = require("./dep.js")
+const one = () => (0, dep_js_1.two)() - 1
+exports.one = one
+exports.default = 'default'
+`,
+        'dep.js': `"use strict"
+Object.defineProperty(exports, "__esModule", { value: true })
+exports.two = void 0
+const index_js_1 = require("./index.js")
+const two = () => typeof index_js_1.one === 'function' ? 2 : 0
+exports.two = two
+`,
+      },
+    },
+  })
+  chdir(dir)
+  const { default: buildBundles, fails } = await load([
+    bundle({
+      input: './dist/commonjs/index.js',
+      file: './dist/commonjs/index.min.js',
+      format: 'cjs',
+    }),
+  ])
+  await buildBundles()
+  assert.deepEqual(fails(), [])
+  const req = createRequire(import.meta.url)
+  const min = req(resolve('.tshy-build/commonjs/index.min.js'))
+  assert.equal(min.__esModule, true)
+  assert.equal(min.one(), 1)
+  assert.equal(min.default, 'default')
 })
 
 test('use the rolldown of tshy, fail if the build fails', async () => {
